@@ -3,29 +3,34 @@
 Übergabe-Mechanismus nach den Projektregeln: beschreibt **nur den aktuellen Moment**.
 Die Geschichte steckt in Git-Commits und Issue-Kommentaren.
 
-## Aktueller Stand — 2026-12-05
+## Aktueller Stand — 2026-12-14
 
-**Aktives Issue:** keines in Arbeit. Offen: #75 (Preisbasis, Rest), #85 (Prüfungen, die sich nicht skripten lassen);
-unberührt: #48, #51, #53, #54, #56, #63.
-**Erledigt diese Sitzung:** walkerOS-Abnahme (#68, geschlossen): Übergang Sulu → Shop mit derselben Kennung, Kauf-Pfad und
-`order complete` browser- und serverseitig, Verlauf mit Einwilligung, Widget `persistent`, Mini-Warenkorb. Kasse über den
-walkerOS-Übergang (#30), `product add` folgt Variante und Preis, Warenkorb zeigt „zzgl. MwSt." (#75). Alles auf `main`
-(Merge #99 `3a256a1`); Demo-Theme und Stack-Repo ebenfalls (Theme #1/#2, Stack #30/#31). Einzelheiten:
-`docs/architecture.md`, `CHANGELOG.md` (Abschnitt „Unveröffentlicht", **noch ohne Tag**).
+**Umzug (2026-12-14):** Das Repo liegt jetzt auf der neuen Forgejo-Instanz (`Sulu-Bundles/wsc_sulubundle_syliusheadless`) mit frischer
+Historie (kein Tag, keine alten PRs). Push-Mirror nach GitHub läuft, Dependabot alerts sind aktiv. Die Issue-Nummern wurden neu
+vergeben: offen sind #1 (mehrere Channels, alt #48), #2 (Omnibus-Preis, alt #51), #3 (Preisfilter, alt #53), #4 (Unterkategorien im
+Produktlisten-Block, alt #54) und #5 (Bildschirmleser, `prod`-Kernel/Varnish, alt #85). Die 54 geschlossenen Issues der alten Instanz
+stehen in `docs/changelog.md`. **Nummern ohne Vermerk weiter unten in dieser Datei sind alte Nummern.** Alte Issues #56 und #63
+standen in der alten Statusdatei als unberührt, wurden dort aber geschlossen und sind erledigt.
+**Aktives Issue:** keines in Arbeit. Offen außerdem: Preisbasis-Rest (alt #75, hängt am Sylius-Bundle).
+**Stand des Codes:** walkerOS-Abnahme (alt #68) abgeschlossen und auf `main`: Übergang Sulu → Shop mit derselben Kennung, Kauf-Pfad
+und `order complete`, Verlauf mit Einwilligung, Widget `persistent`, Mini-Warenkorb, Kasse über den walkerOS-Übergang (alt #30),
+`product add` folgt Variante und Preis, Warenkorb zeigt „zzgl. MwSt.". Einzelheiten: `docs/architecture.md`, `CHANGELOG.md`
+(Abschnitt „Unveröffentlicht", **noch ohne Tag**).
 **Beim Neustart zuerst prüfen:**
-1. `git status` und `git log` auf `main` (Stand: Merge #99 `3a256a1`, danach der STATUS-PR), keine offenen Branches, auch nicht auf dem Server.
+1. `git status` und `git log` auf `main`, keine offenen Branches, auch nicht auf dem Server.
 2. Forgejo-MCP verbunden (`/mcp`), letzter CI-Lauf auf `main` grün.
 3. DDEV-Projekte laufen: `sulu-bundles`, `sylius-shop` und `walkeros-local` (lokale walkerOS-Instanz, Container `walkeros-local-walker`,
    `walkeros-local-walkerOS`, `ddev-walkeros-local-web` nicht anhalten); bei 503 auf Produktseiten ist meist `sylius-shop` gestoppt.
 4. Admin lädt (`https://sulu-bundles.ddev.site/admin/`, nicht weiss).
 5. Chrome offen und verbunden (`list_connected_browsers` nicht leer).
 
-**Nächster Schritt:** Release-Tag nur auf ausdrückliche Anforderung (Format `vJJJJ-MM-X`, nächster wäre `v2026-12-1`; vorher
-`git fetch --tags`). Danach #75-Rest, sobald `wsc_syliusbundle_suluintegration` #26 da ist.
+**Nächster Schritt:** Erst Christians Tests, dann der erste Release-Tag nur auf ausdrückliche Anforderung (Format `vJJJJ-MM-X`, der
+neue Stand hat noch keinen Tag; vorher `git fetch --tags` und im `CHANGELOG.md` den Abschnitt „Unveröffentlicht" nach dem Tag benennen).
+Danach den Preisbasis-Rest, sobald `wsc_syliusbundle_suluintegration` #26 da ist.
 **Blocker / Offene Fragen:**
 - **#75:** Preis für „zzgl. MwSt."-Artikel auf der Produktseite und im Tracking-Wert `price` hängt an `wsc_syliusbundle_suluintegration` #26
   (die Varianten-API liefert keine Steuerdaten). Channel `WEB_EUR` nicht gegengeprüft, Rabattbetrag im Warenkorb nicht angezeigt.
-- **#85:** Bildschirmleser, `prod`-Kernel mit Varnish, echte 375 px, echte getrennte Domains, erster Besuch ohne jedes Cookie
+- **#5 (alt #85):** Bildschirmleser, `prod`-Kernel mit Varnish, echte 375 px, echte getrennte Domains, erster Besuch ohne jedes Cookie
   (die Chrome-Erweiterung darf Cookies nicht per Skript löschen).
 - Klick-Cookies (`_fbc`, `_fbp`, `_epik`) sind nur durch Unit-Tests abgedeckt; Wirkung von `internal_hosts` und die Kategorie-Route
   `/k/…` sind im Browser nicht belegt (Demo-Theme hat keinen Link auf eine Shop-Seite, Route im Testprojekt unbelegt).
@@ -36,7 +41,6 @@ walkerOS-Übergang (#30), `product add` folgt Variante und Preis, Warenkorb zeig
 - Im Walkeros-Bundle-Clone liegt der lokale Branch `test/walkeros-abnahme` (nur lokal, nicht mehr nötig) und eine nicht von mir
   stammende, uncommittete Änderung an `CICD-Actions.md` im Sylius-Walkeros-Clone (unangetastet). Ein Kommentar zum Cookie-Befund
   steht an `wsc_syliusbundle_walkeros` #24 und gehört in ein eigenes Issue.
-- GitHub-Lauf „Release-Prüfung" für `v2026-11-7` ist per MCP nicht lesbar (Forgejo-Release samt Paket ist bestätigt).
 **Stolperfallen:**
 - **CI-Funde der neuen Gates (2026-12-05):** Das Theme-Repo braucht `vcs`-Repositories in der `composer.json` für die beiden Bundles,
   sonst scheitert `composer update`. Semgrep-Ausnahmen immer als `{# nosemgrep: <volle-regel-id> — Grund #}` in der Zeile davor.

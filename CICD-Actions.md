@@ -1,10 +1,10 @@
 # CI/CD – Forgejo Actions
 
 Pipeline-Definition: `.forgejo/workflows/ci.yml`. Läuft bei jedem Push (alle Branches)
-und bei Versions-Tags `v*`. Self-hosted Forgejo + lokaler Docker-Runner.
+und bei Release-Tags `vJJJJ-MM-X`. Self-hosted Forgejo + Docker-Runner.
 
 > **Stand:** `cs-check`, `phpstan` und `phpunit` laufen (#6). Der Release-Job baut das
-> Paket und hängt es an ein Forgejo-Release (#39). Der Job `security` prüft Abhängigkeiten, Geheimnisse und Code. Der Mirror nach GitHub läuft als Push-Mirror in Forgejo (#40).
+> Paket und hängt es an ein Forgejo-Release (#39). Der Job `security` prüft Abhängigkeiten, Geheimnisse und Code. Der Mirror nach GitHub läuft als Push-Mirror in Forgejo (einmal je Repo in den Einstellungen eingerichtet), dort legt `.github/workflows/release.yml` bei einem Tag das GitHub-Release mit Paket an.
 
 ## Jobs
 
@@ -77,9 +77,10 @@ Alle Jobs laufen im Container `php:8.4-cli`.
   hängt das Paket an. Gibt es zum Tag schon ein Release, wird es wiederverwendet statt doppelt
   angelegt. Als Beschreibung dient der passende Abschnitt aus `CHANGELOG.md`, sonst ein
   Standardtext. `curl -k` wie beim Checkout wegen des eigenen Zertifikats.
-- **Mirror erst bei Tags:** Öffentlich liegen nur stabile Stände, keine Feature-Branches.
-  Das Ziel-Repository auf Codeberg muss **vorher von Hand angelegt** werden — bei
-  Organisationen legt Codeberg kein Repository per Push an (Issue #40).
+- **GitHub-Release:** Der Push-Mirror überträgt Code und Tags, aber keine Releases. Deshalb baut
+  `.github/workflows/release.yml` bei jedem Tag `vJJJJ-MM-X` dasselbe Paket per `git archive` und
+  legt das GitHub-Release an (idempotent). Für einen schon vorhandenen Tag lässt sich der Lauf in
+  GitHub unter Actions mit der Eingabe `tag` von Hand starten. Codeberg wird nicht genutzt.
 
 ## Konfigurationsdateien
 
@@ -118,7 +119,7 @@ Alle Jobs laufen im Container `php:8.4-cli`.
   ```yaml
   group_add: ["<GID>"]
   ```
-- **Mirror-Zugangsdaten** (Codeberg, GitHub) als Repository-Secrets hinterlegen —
+- **Mirror-Zugangsdaten** (GitHub-Token) trägt Christian beim Push-Mirror in Forgejo ein,
   niemals im Repository.
 
 ## Lokal vorab testen (Pflicht vor Push – siehe ddev.md „Definition of Done")

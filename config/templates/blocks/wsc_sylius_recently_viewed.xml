@@ -1,0 +1,69 @@
+<?xml version="1.0" ?>
+<!--
+    Globaler Blocktyp: Zuletzt angesehene Produkte (#46).
+
+    Speichert nur Einstellungen der Darstellung, keine Produkte: Welche Produkte gezeigt werden,
+    weiss allein der Browser des Besuchers.
+-->
+<template xmlns="http://schemas.sulu.io/template/template"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/template-1.0.xsd">
+
+    <key>wsc_sylius_recently_viewed</key>
+
+    <meta>
+        <title lang="de">Zuletzt angesehen</title>
+        <title lang="en">Recently viewed</title>
+    </meta>
+
+    <properties>
+        <property name="headline" type="text_line">
+            <meta>
+                <title lang="de">Überschrift</title>
+                <title lang="en">Headline</title>
+            </meta>
+        </property>
+
+        <property name="limit" type="number">
+            <meta>
+                <title lang="de">Anzahl</title>
+                <title lang="en">Number of products</title>
+            </meta>
+            <params>
+                <param name="min" value="1"/>
+                <param name="max" value="24"/>
+                <param name="step" value="1"/>
+            </params>
+        </property>
+
+        <property name="layout" type="single_select">
+            <meta>
+                <title lang="de">Darstellung</title>
+                <title lang="en">Layout</title>
+            </meta>
+            <params>
+                <param name="default_value" value="slider"/>
+                <param name="values" type="collection">
+                    <param name="slider">
+                        <meta>
+                            <title lang="de">Schieberegler</title>
+                            <title lang="en">Slider</title>
+                        </meta>
+                    </param>
+                    <param name="grid">
+                        <meta>
+                            <title lang="de">Raster</title>
+                            <title lang="en">Grid</title>
+                        </meta>
+                    </param>
+                    <param name="list">
+                        <meta>
+                            <title lang="de">Liste</title>
+                            <title lang="en">List</title>
+                        </meta>
+                    </param>
+                </param>
+            </params>
+        </property>
+    </properties>
+</template>

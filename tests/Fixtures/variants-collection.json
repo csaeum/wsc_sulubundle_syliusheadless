@@ -1,0 +1,268 @@
+{
+    "@context": "/api/v2/contexts/ProductVariant",
+    "@id": "/api/v2/shop/product-variants",
+    "@type": "hydra:Collection",
+    "hydra:totalItems": 15,
+    "hydra:member": [
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-0",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-0",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_s",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_petite"
+            ],
+            "name": "S Petite",
+            "inStock": true,
+            "price": 1254,
+            "originalPrice": 1254,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-1",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-1",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_s",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_regular"
+            ],
+            "name": "S Regular",
+            "inStock": true,
+            "price": 1303,
+            "originalPrice": 1303,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-2",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-2",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_s",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_tall"
+            ],
+            "name": "S Tall",
+            "inStock": true,
+            "price": 5630,
+            "originalPrice": 5630,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-3",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-3",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_m",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_petite"
+            ],
+            "name": "M Petite",
+            "inStock": true,
+            "price": 8298,
+            "originalPrice": 8298,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-4",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-4",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_m",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_regular"
+            ],
+            "name": "M Regular",
+            "inStock": true,
+            "price": 8758,
+            "originalPrice": 8758,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-5",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-5",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_m",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_tall"
+            ],
+            "name": "M Tall",
+            "inStock": true,
+            "price": 9286,
+            "originalPrice": 9286,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-6",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-6",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_l",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_petite"
+            ],
+            "name": "L Petite",
+            "inStock": true,
+            "price": 3487,
+            "originalPrice": 3487,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-7",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-7",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_l",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_regular"
+            ],
+            "name": "L Regular",
+            "inStock": true,
+            "price": 7157,
+            "originalPrice": 7157,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-8",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-8",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_l",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_tall"
+            ],
+            "name": "L Tall",
+            "inStock": true,
+            "price": 3481,
+            "originalPrice": 3481,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-9",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-9",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_xl",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_petite"
+            ],
+            "name": "XL Petite",
+            "inStock": true,
+            "price": 5300,
+            "originalPrice": 5300,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-10",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-10",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_xl",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_regular"
+            ],
+            "name": "XL Regular",
+            "inStock": true,
+            "price": 3687,
+            "originalPrice": 3687,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-11",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-11",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_xl",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_tall"
+            ],
+            "name": "XL Tall",
+            "inStock": true,
+            "price": 6910,
+            "originalPrice": 6910,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-12",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-12",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_xxl",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_petite"
+            ],
+            "name": "XXL Petite",
+            "inStock": true,
+            "price": 1240,
+            "originalPrice": 1240,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-13",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-13",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_xxl",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_regular"
+            ],
+            "name": "XXL Regular",
+            "inStock": true,
+            "price": 7406,
+            "originalPrice": 7406,
+            "lowestPriceBeforeDiscount": null
+        },
+        {
+            "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-14",
+            "@type": "ProductVariant",
+            "code": "Beach_Bonfire_Beauty-variant-14",
+            "product": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+            "optionValues": [
+                "/api/v2/shop/product-options/dress_size/values/dress_xxl",
+                "/api/v2/shop/product-options/dress_height/values/dress_height_tall"
+            ],
+            "name": "XXL Tall",
+            "inStock": true,
+            "price": 2232,
+            "originalPrice": 2232,
+            "lowestPriceBeforeDiscount": null
+        }
+    ],
+    "hydra:view": {
+        "@id": "/api/v2/shop/product-variants?product=%2Fapi%2Fv2%2Fshop%2Fproducts%2FBeach_Bonfire_Beauty",
+        "@type": "hydra:PartialCollectionView"
+    },
+    "hydra:search": {
+        "@type": "hydra:IriTemplate",
+        "hydra:template": "/api/v2/shop/product-variants{?product,product[],optionValues,optionValues[]}",
+        "hydra:variableRepresentation": "BasicRepresentation",
+        "hydra:mapping": [
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "product",
+                "property": "product",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "product[]",
+                "property": "product",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "optionValues",
+                "property": "optionValues",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "optionValues[]",
+                "property": "optionValues",
+                "required": false
+            }
+        ]
+    }
+}

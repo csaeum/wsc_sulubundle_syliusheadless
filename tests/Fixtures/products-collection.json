@@ -1,0 +1,262 @@
+{
+    "@context": "/api/v2/contexts/Product",
+    "@id": "/api/v2/shop/products",
+    "@type": "hydra:Collection",
+    "hydra:totalItems": 87,
+    "hydra:member": [
+        {
+            "@id": "/api/v2/shop/products/Adventurous_Aurora_Cap",
+            "@type": "Product",
+            "productTaxons": [
+                "/api/v2/shop/product-taxons/73",
+                "/api/v2/shop/product-taxons/74"
+            ],
+            "mainTaxon": "/api/v2/shop/taxons/caps_with_pompons",
+            "averageRating": 1,
+            "images": [
+                {
+                    "@id": "/api/v2/shop/products/Adventurous_Aurora_Cap/images/97",
+                    "@type": "ProductImage",
+                    "id": 97,
+                    "type": "main",
+                    "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/b7/d4/54ccfcdd8a17928d74900d2c061c.webp"
+                }
+            ],
+            "id": 37,
+            "code": "Adventurous_Aurora_Cap",
+            "variants": [
+                "/api/v2/shop/product-variants/Adventurous_Aurora_Cap-variant-0"
+            ],
+            "options": [],
+            "associations": [],
+            "createdAt": "2026-09-15 08:13:23",
+            "updatedAt": "2026-09-15 11:46:28",
+            "shortDescription": "Quisquam ut nihil id et perferendis eligendi. Iste ea sunt ut dolores voluptatem. Omnis omnis temporibus voluptates est et minima facilis. Quidem quisquam et et aut.",
+            "reviews": [
+                {
+                    "@type": "ProductReview",
+                    "@id": "/api/v2/shop/product-reviews/12"
+                }
+            ],
+            "name": "Adventurous Aurora Cap",
+            "description": "Iure qui soluta quo nobis assumenda aut. Non dolor qui repudiandae. Modi sed aut culpa eum qui.\n\nVeritatis odit molestias et. Ipsam error et fugiat ipsam sapiente necessitatibus. Voluptatem omnis maiores aut consequatur. Mollitia veniam fugiat in.\n\nA ipsa illo consectetur itaque et harum. Neque omnis libero quam voluptatibus est. Voluptas non unde occaecati eligendi. Consequuntur consequuntur eveniet ea soluta.",
+            "slug": "adventurous-aurora-cap",
+            "defaultVariant": "/api/v2/shop/product-variants/Adventurous_Aurora_Cap-variant-0",
+            "defaultVariantData": {
+                "@id": "/api/v2/shop/product-variants/Adventurous_Aurora_Cap-variant-0",
+                "@type": "ProductVariant",
+                "name": "",
+                "inStock": true,
+                "price": 6445,
+                "originalPrice": 6445,
+                "lowestPriceBeforeDiscount": null
+            }
+        },
+        {
+            "@id": "/api/v2/shop/products/Apollo_T_Shirt",
+            "@type": "Product",
+            "productTaxons": [
+                "/api/v2/shop/product-taxons/29",
+                "/api/v2/shop/product-taxons/30"
+            ],
+            "mainTaxon": "/api/v2/shop/taxons/mens_t_shirts",
+            "averageRating": 0,
+            "images": [
+                {
+                    "@id": "/api/v2/shop/products/Apollo_T_Shirt/images/46",
+                    "@type": "ProductImage",
+                    "id": 46,
+                    "type": "main",
+                    "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/07/02/e3896ab93533a762ce7067df242b.webp"
+                },
+                {
+                    "@id": "/api/v2/shop/products/Apollo_T_Shirt/images/47",
+                    "@type": "ProductImage",
+                    "id": 47,
+                    "type": null,
+                    "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/80/4c/bdcd08b2a3a8743402e4785cb477.webp"
+                },
+                {
+                    "@id": "/api/v2/shop/products/Apollo_T_Shirt/images/48",
+                    "@type": "ProductImage",
+                    "id": 48,
+                    "type": null,
+                    "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/f0/8d/642a7f4363df2d0fb250617cc9a0.webp"
+                }
+            ],
+            "id": 15,
+            "code": "Apollo_T_Shirt",
+            "variants": [
+                "/api/v2/shop/product-variants/Apollo_T_Shirt-variant-0",
+                "/api/v2/shop/product-variants/Apollo_T_Shirt-variant-1",
+                "/api/v2/shop/product-variants/Apollo_T_Shirt-variant-2",
+                "/api/v2/shop/product-variants/Apollo_T_Shirt-variant-3",
+                "/api/v2/shop/product-variants/Apollo_T_Shirt-variant-4"
+            ],
+            "options": [
+                "/api/v2/shop/product-options/t_shirt_size"
+            ],
+            "associations": [],
+            "createdAt": "2026-09-10 04:15:11",
+            "updatedAt": "2026-09-15 11:46:28",
+            "shortDescription": "Ut eos beatae qui iure earum deleniti magnam. Eum delectus magnam ut sapiente impedit repudiandae et. Tenetur unde amet quia nobis blanditiis perspiciatis.",
+            "reviews": [],
+            "name": "Apollo T-Shirt",
+            "description": "Enim voluptatibus sunt neque neque dolor voluptatem suscipit. Ut voluptas voluptas et alias sapiente impedit. Quis est nihil sit non veritatis.\n\nOfficia praesentium corporis neque sunt aut necessitatibus suscipit recusandae. Voluptate ratione ducimus maxime omnis. Pariatur voluptas quisquam natus officiis modi quas suscipit.\n\nEnim dolor magni cumque adipisci iste. Sit ut aspernatur unde doloremque facere molestiae aut velit. Debitis molestiae cupiditate exercitationem ratione quae ut.",
+            "slug": "apollo-t-shirt",
+            "defaultVariant": "/api/v2/shop/product-variants/Apollo_T_Shirt-variant-0",
+            "defaultVariantData": {
+                "@id": "/api/v2/shop/product-variants/Apollo_T_Shirt-variant-0",
+                "@type": "ProductVariant",
+                "name": "S",
+                "inStock": true,
+                "price": 7609,
+                "originalPrice": 7609,
+                "lowestPriceBeforeDiscount": null
+            }
+        },
+        {
+            "@id": "/api/v2/shop/products/Aurora_Surge_T_Shirt",
+            "@type": "Product",
+            "productTaxons": [
+                "/api/v2/shop/product-taxons/43",
+                "/api/v2/shop/product-taxons/44"
+            ],
+            "mainTaxon": "/api/v2/shop/taxons/mens_t_shirts",
+            "averageRating": 0,
+            "images": [
+                {
+                    "@id": "/api/v2/shop/products/Aurora_Surge_T_Shirt/images/67",
+                    "@type": "ProductImage",
+                    "id": 67,
+                    "type": "main",
+                    "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/b2/81/d8d43f18edbe2f365d3f9dac5eda.webp"
+                },
+                {
+                    "@id": "/api/v2/shop/products/Aurora_Surge_T_Shirt/images/68",
+                    "@type": "ProductImage",
+                    "id": 68,
+                    "type": null,
+                    "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/3f/cf/89faf5dbbd2482a9b22a29c884ef.webp"
+                },
+                {
+                    "@id": "/api/v2/shop/products/Aurora_Surge_T_Shirt/images/69",
+                    "@type": "ProductImage",
+                    "id": 69,
+                    "type": null,
+                    "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/6c/a6/58d2d11c6fa87a97cd9ee02434d8.webp"
+                }
+            ],
+            "id": 22,
+            "code": "Aurora_Surge_T_Shirt",
+            "variants": [
+                "/api/v2/shop/product-variants/Aurora_Surge_T_Shirt-variant-0",
+                "/api/v2/shop/product-variants/Aurora_Surge_T_Shirt-variant-1",
+                "/api/v2/shop/product-variants/Aurora_Surge_T_Shirt-variant-2",
+                "/api/v2/shop/product-variants/Aurora_Surge_T_Shirt-variant-3",
+                "/api/v2/shop/product-variants/Aurora_Surge_T_Shirt-variant-4"
+            ],
+            "options": [
+                "/api/v2/shop/product-options/t_shirt_size"
+            ],
+            "associations": [],
+            "createdAt": "2026-09-09 19:15:55",
+            "updatedAt": "2026-09-15 11:46:28",
+            "shortDescription": "Ut aperiam vero impedit aut qui enim et. Delectus repellat et est aperiam placeat. Voluptas ullam dolore voluptatem blanditiis rerum qui aliquid.",
+            "reviews": [],
+            "name": "Aurora Surge T-Shirt",
+            "description": "Rerum et aperiam id consectetur a voluptas. Esse omnis doloribus suscipit in rem est. Esse nam exercitationem deleniti tempore eum magni quia. Rerum tempore totam repellat distinctio perferendis.\n\nMagni atque animi quo tempore. Vel voluptatem perferendis porro officia delectus. Necessitatibus provident architecto rerum velit voluptatem aliquid odit iusto. Possimus eius voluptas aliquam recusandae.\n\nQuia dolor iure consectetur ad. Atque neque iure sit sit. Error sit rerum dolorem assumenda quas possimus nam.",
+            "slug": "aurora-surge-t-shirt",
+            "defaultVariant": "/api/v2/shop/product-variants/Aurora_Surge_T_Shirt-variant-0",
+            "defaultVariantData": {
+                "@id": "/api/v2/shop/product-variants/Aurora_Surge_T_Shirt-variant-0",
+                "@type": "ProductVariant",
+                "name": "S",
+                "inStock": true,
+                "price": 4644,
+                "originalPrice": 4644,
+                "lowestPriceBeforeDiscount": null
+            }
+        }
+    ],
+    "hydra:view": {
+        "@id": "/api/v2/shop/products?itemsPerPage=3&page=1",
+        "@type": "hydra:PartialCollectionView",
+        "hydra:first": "/api/v2/shop/products?itemsPerPage=3&page=1",
+        "hydra:last": "/api/v2/shop/products?itemsPerPage=3&page=29",
+        "hydra:next": "/api/v2/shop/products?itemsPerPage=3&page=2"
+    },
+    "hydra:search": {
+        "@type": "hydra:IriTemplate",
+        "hydra:template": "/api/v2/shop/products{?translations.name,productTaxons.taxon.code,productTaxons.taxon.code[],order[code],order[createdAt],order[price],order[translation.name],localeCode for order[translation.name],taxon,association[typeCode],association[ownerCode]}",
+        "hydra:variableRepresentation": "BasicRepresentation",
+        "hydra:mapping": [
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "translations.name",
+                "property": "translations.name",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "productTaxons.taxon.code",
+                "property": "productTaxons.taxon.code",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "productTaxons.taxon.code[]",
+                "property": "productTaxons.taxon.code",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "order[code]",
+                "property": "code",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "order[createdAt]",
+                "property": "createdAt",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "order[price]",
+                "property": "price",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "order[translation.name]",
+                "property": "translation",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "localeCode for order[translation.name]",
+                "property": "localeCode",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "taxon",
+                "property": null,
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "association[typeCode]",
+                "property": "association",
+                "required": false
+            },
+            {
+                "@type": "IriTemplateMapping",
+                "variable": "association[ownerCode]",
+                "property": "association",
+                "required": false
+            }
+        ]
+    }
+}

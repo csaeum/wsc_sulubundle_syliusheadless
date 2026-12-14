@@ -1,0 +1,15 @@
+{
+    "@context": "/api/v2/contexts/Taxon",
+    "@id": "/api/v2/shop/taxons/t_shirts",
+    "@type": "Taxon",
+    "images": [],
+    "id": 2,
+    "code": "t_shirts",
+    "children": [
+        "/api/v2/shop/taxons/mens_t_shirts",
+        "/api/v2/shop/taxons/womens_t_shirts"
+    ],
+    "name": "T-shirts",
+    "slug": "category/t-shirts",
+    "description": "Eum soluta illum vel aut. In mollitia quod minus dignissimos. Harum beatae ut soluta laborum excepturi est. Voluptas consequatur dolorem dolorem ut in."
+}

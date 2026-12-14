@@ -1,0 +1,40 @@
+{#
+    Die Kacheln von "Zuletzt angesehen" (#46), vom Abrufpunkt geliefert. Drei Darstellungen:
+    slider (waagerecht wischbar, auch auf dem Telefon), grid und list.
+    Überschreibbar im Projekt unter templates/bundles/WSCSuluSyliusHeadlessBundle/recently/_items.html.twig.
+#}
+{% set list_class = {
+    slider: 'flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2',
+    grid: 'grid grid-cols-2 gap-6 md:grid-cols-4',
+    list: 'flex flex-col gap-3',
+}[layout]|default('flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2') %}
+{% set item_class = {
+    slider: 'w-40 shrink-0 snap-start rounded-lg border p-3 md:w-48',
+    grid: 'rounded-lg border p-4',
+    list: 'rounded-lg border p-3',
+}[layout]|default('w-40 shrink-0 snap-start rounded-lg border p-3 md:w-48') %}
+
+<div data-wsc-sylius-recent-fragment>
+<ul class="{{ list_class }}">
+    {% for product in products %}
+        <li class="{{ item_class }}">
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+            <a href="{{ wsc_sylius_product_url(product) }}" class="{{ 'list' == layout ? 'flex items-center gap-4' : 'block' }}">
+                {% if product.mainImage %}
+                    <img src="{{ product.mainImage.url }}" alt="{{ product.name }}"
+                         class="{{ 'list' == layout ? 'h-16 w-16 shrink-0' : 'mb-2 aspect-square w-full' }} rounded object-cover" loading="lazy">
+                {% endif %}
+
+                <span class="block">
+                    <span class="block font-semibold">{{ product.name }}</span>
+
+                    {% if product.displayPrice %}
+                        <span class="block text-sm">{{ product.displayPrice.toDecimal|number_format(2, ',', '.') }}
+                            {{ product.displayPrice.currencyCode }}</span>
+                    {% endif %}
+                </span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>
+</div>

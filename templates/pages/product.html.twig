@@ -1,0 +1,301 @@
+{#
+    Produktseite.
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/pages/product.html.twig.
+
+    Die Auswahl der Ausführung ist ein echtes Formular: Ohne JavaScript führt
+    der Knopf "Auswahl übernehmen" zum selben Ergebnis wie das Skript weiter
+    unten, nur mit einem Seitenaufbau mehr. Deshalb liegt die Formatierung der
+    Preise hier und nicht im Controller — beide Wege benutzen dieselbe.
+#}
+{% extends '@WSCSuluSyliusHeadless/layout.html.twig' %}
+
+{# Für den <body> des Layouts (walkerOS `pagetype`, #68). #}
+{% set wsc_pagetype = 'product' %}
+
+{% macro price(money) %}{{ money.toDecimal|number_format(2, ',', '.') }} {{ money.currencyCode }}{% endmacro %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block head %}
+    {#
+        Immer die reine Produktadresse — unabhängig davon, ob diese Auslieferung
+        über die eigene Adresse oder über die einer Ausführung lief (#21).
+        Varianten sind keine eigenständigen Seiten mit eigenem Inhalt, sondern
+        derselbe Text mit anderem Preis und anderer Verfügbarkeit; ein
+        Canonical auf sich selbst zeigte denselben Artikel mehrfach im Index.
+    #}
+    <link rel="canonical" href="{{ wsc_sylius_product_url(product, absolute: true) }}">
+
+    {# Immer ausgeschrieben, auch als "index,follow" (#22): Ein fehlendes Tag
+       gilt zwar ebenfalls als diese Voreinstellung, aber nicht jede
+       Suchmaschine liest das zuverlässig als bewusste Entscheidung. #}
+    <meta name="robots" content="{{ robots }}">
+
+    {# Die Adresse desselben Produkts in jeder Sprache dieses Webspace (#24),
+       ausdrücklich mit Selbstverweis — so erwartet es hreflang. #}
+    {% for alternate in alternates %}
+        <link rel="alternate" hreflang="{{ alternate.locale }}" href="{{ alternate.url }}">
+    {% endfor %}
+{% endblock %}
+
+{% block content %}
+    {# Merkt das Produkt für "Zuletzt angesehen" (#45) — nur im Browser, nur der Code. Ohne dieses
+       Element oder ohne Skript passiert nichts. #}
+    <span hidden data-wsc-sylius-viewed="{{ product.code }}"></span>
+    {% include '@WSCSuluSyliusHeadless/recently/_script.html.twig' %}
+    {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+    <article class="grid gap-10 md:grid-cols-2" {{ wsc_sylius_elb_product_view(product, variant) }}>
+        <div>
+            {% if product.mainImage %}
+                <img id="wsc-sylius-main-image"
+                     src="{{ product.mainImage.url }}"
+                     alt="{{ product.name }}"
+                     class="w-full rounded-lg object-cover">
+            {% endif %}
+
+            {% if product.images|length > 1 %}
+                <ul class="mt-4 grid grid-cols-4 gap-3">
+                    {% for image in product.images %}
+                        <li>
+                            {# Ohne Skript ein Verweis auf das Bild, mit Skript tauscht er das Hauptbild. #}
+                            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Bildpfad aus der Shop-API; Schemata javascript:, data: und vbscript: werden beim Abbilden verworfen (ApiResponseReader) #}
+                            <a href="{{ image.url }}" data-wsc-sylius-image="{{ image.url }}">
+                                <img src="{{ image.url }}"
+                                     alt="{{ product.name }} – Bild {{ loop.index }}"
+                                     class="aspect-square w-full rounded object-cover" loading="lazy">
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+
+        <div>
+            <h1 class="text-3xl font-semibold">{{ product.name }}</h1>
+
+            {% if product.shortDescription %}
+                <p class="mt-3 text-gray-700">{{ product.shortDescription }}</p>
+            {% endif %}
+
+            <form method="get" class="mt-6" id="wsc-sylius-variant-form">
+                {% for option in options %}
+                    <fieldset class="mt-4">
+                        <legend class="font-medium">{{ option.label }}</legend>
+
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            {% for value in option.values %}
+                                {% set inputId = 'wsc-' ~ option.code ~ '-' ~ value.code %}
+                                <input type="radio"
+                                       class="peer sr-only"
+                                       id="{{ inputId }}"
+                                       name="{{ optionParameter }}[{{ option.code }}]"
+                                       value="{{ value.code }}"
+                                       {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+                                       {{ selected[option.code]|default('') == value.code ? 'checked' : '' }}>
+                                <label for="{{ inputId }}"
+                                       class="cursor-pointer rounded border px-3 py-2
+                                              peer-checked:border-gray-900 peer-checked:bg-gray-900 peer-checked:text-white
+                                              peer-focus-visible:outline peer-focus-visible:outline-2">
+                                    {{ value.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endfor %}
+
+                {% if options is not empty %}
+                    {# Ohne Skript der Weg zur Auswahl; mit Skript überflüssig und deshalb ausgeblendet. #}
+                    <button type="submit" class="mt-4 rounded border px-4 py-2" data-wsc-sylius-submit>
+                        Auswahl übernehmen
+                    </button>
+                {% endif %}
+            </form>
+
+            <div class="mt-6" aria-live="polite">
+                {% if variant and variant.price %}
+                    <p class="text-2xl">
+                        <span data-wsc-sylius-price>{{ _self.price(variant.price) }}</span>
+                        {# Der Shop schlägt bei diesem Artikel die Steuer auf den Preis auf (#75). Fehlt die Angabe, steht nichts da. #}
+                        <span class="text-sm text-gray-600" data-wsc-sylius-tax-on-top{% if variant.code not in taxOnTop %} hidden{% endif %}>zzgl. MwSt.</span>
+                    </p>
+
+                    {% if variant.isReduced %}
+                        <p class="text-gray-500 line-through" data-wsc-sylius-original>
+                            {{ _self.price(variant.originalPrice) }}
+                        </p>
+                    {% endif %}
+                {% endif %}
+
+                <p class="mt-2 {{ variant and variant.inStock ? 'text-green-700' : 'text-red-600' }}"
+                   data-wsc-sylius-stock>
+                    {{ variant and variant.inStock ? 'verfügbar' : 'nicht verfügbar' }}
+                </p>
+            </div>
+
+            {#
+                Die sprechende Adresse genau dieser Ausführung (#21) — nicht
+                die Adresse dieser Seite: Die zeigt weiterhin auf das Produkt,
+                wie das Canonical-Tag oben. Ohne Auswahl (variantUrl ist dann
+                null) gibt es nichts Eigenes zu verlinken.
+            #}
+            {% if variantUrl %}
+                <p class="mt-4 text-sm">
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                    <a href="{{ variantUrl }}" data-wsc-sylius-variant-link>Diese Ausführung verlinken</a>
+                </p>
+            {% endif %}
+
+            {#
+                In den Warenkorb (#26). Ein echtes Formular: Ohne JavaScript führt es
+                über eine Weiterleitung zur Warenkorbseite, mit JavaScript bleibt der
+                Besucher hier und sieht nur den Hinweis. Die Seite selbst bleibt
+                zwischenspeicherbar — im Formular steht nichts, das einem Besucher gehört.
+
+                Ohne gewählte Ausführung (Produkt mit Optionen, noch nichts angeklickt)
+                ist der Knopf gesperrt: Es gäbe nichts, das in den Korb könnte.
+            #}
+            <form method="post" action="{{ wsc_sylius_cart_action_url('add') }}" class="mt-6"
+                  {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+                  data-wsc-sylius-cart-form id="wsc-sylius-cart-form" {{ wsc_sylius_elb_cart_add(product, variant) }}>
+                <input type="hidden" name="variant" value="{{ variant ? variant.code : '' }}" data-wsc-sylius-cart-variant>
+
+                <label for="wsc-sylius-quantity" class="font-medium">Menge</label>
+                <input type="number" id="wsc-sylius-quantity" name="quantity" value="1" min="1" max="9999"
+                       inputmode="numeric" class="ml-2 w-20 rounded border px-2 py-1">
+
+                <button type="submit" class="mt-4 w-full rounded bg-gray-900 px-6 py-3 text-white disabled:bg-gray-300 disabled:text-gray-600"
+                        data-wsc-sylius-cart-submit
+                        {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+                        {{ variant and variant.inStock ? '' : 'disabled' }}>
+                    In den Warenkorb
+                </button>
+
+                <div aria-live="polite" data-wsc-sylius-cart-messages></div>
+            </form>
+
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+            <p class="mt-3 text-sm"><a href="{{ wsc_sylius_cart_url() }}">Zum Warenkorb</a></p>
+        </div>
+    </article>
+
+    {% if product.description %}
+        <section class="mt-12 max-w-3xl">
+            <h2 class="text-xl font-semibold">Beschreibung</h2>
+            <div class="mt-3 whitespace-pre-line">{{ product.description }}</div>
+        </section>
+    {% endif %}
+
+    {% if attributes is not empty %}
+        <section class="mt-12 max-w-3xl">
+            <h2 class="text-xl font-semibold">Angaben</h2>
+
+            <dl class="mt-3 grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2">
+                {% for attribute in attributes %}
+                    <dt class="font-medium">{{ attribute.label }}</dt>
+                    <dd>{{ attribute.displayValue }}</dd>
+                {% endfor %}
+            </dl>
+        </section>
+    {% endif %}
+
+    {#
+        Alle Ausführungen stehen hier bereits im Markup — die Shop-API liefert
+        sie ohnehin in einem Aufruf mit. Deshalb braucht das Umschalten weder
+        einen Seitenwechsel noch eine Nachfrage beim Server.
+    #}
+    {% set variantData = [] %}
+    {% for v in variants %}
+        {% set values = {} %}
+        {% for optionValue in v.optionValues %}
+            {% set values = values|merge({ (optionValue.optionCode): optionValue.valueCode }) %}
+        {% endfor %}
+        {% set variantData = variantData|merge([{
+            values: values,
+            code: v.code,
+            price: v.price ? _self.price(v.price)|trim : null,
+            tracked: v.price ? v.price.toDecimal : null,
+            original: v.isReduced ? _self.price(v.originalPrice)|trim : null,
+            taxOnTop: v.code in taxOnTop,
+            inStock: v.inStock,
+        }]) %}
+    {% endfor %}
+
+    {% include '@WSCSuluSyliusHeadless/cart/_script.html.twig' %}
+
+    {# nosemgrep: generic.html-templates.security.var-in-script-tag.var-in-script-tag — JSON-Daten, kodiert mit JSON_HEX_TAG/AMP/APOS/QUOT: der Block kann nicht verlassen werden #}
+    <script type="application/json" id="wsc-sylius-variants">{{ variantData|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+
+    <script>
+        (function () {
+            var form = document.getElementById('wsc-sylius-variant-form');
+            var data = document.getElementById('wsc-sylius-variants');
+            if (!form || !data) return;
+
+            var variants = JSON.parse(data.textContent);
+            var price = document.querySelector('[data-wsc-sylius-price]');
+            var taxOnTop = document.querySelector('[data-wsc-sylius-tax-on-top]');
+            var original = document.querySelector('[data-wsc-sylius-original]');
+            var stock = document.querySelector('[data-wsc-sylius-stock]');
+            var submit = form.querySelector('[data-wsc-sylius-submit]');
+            var cartVariant = document.querySelector('[data-wsc-sylius-cart-variant]');
+            var cartSubmit = document.querySelector('[data-wsc-sylius-cart-submit]');
+
+            // Der Knopf bleibt im Markup, damit die Seite ohne Skript
+            // vollständig bedienbar ist; hier wird er entbehrlich.
+            if (submit) submit.hidden = true;
+
+            form.addEventListener('change', function () {
+                var chosen = {};
+                new FormData(form).forEach(function (value, name) {
+                    var match = name.match(/\[(.+)\]$/);
+                    if (match) chosen[match[1]] = value;
+                });
+
+                var match = variants.find(function (variant) {
+                    return Object.keys(chosen).every(function (option) {
+                        return variant.values[option] === chosen[option];
+                    });
+                });
+                if (!match) return;
+
+                // Der Warenkorb bekommt immer genau die angezeigte Ausführung.
+                if (cartVariant) cartVariant.value = match.code;
+
+                // Das Tracking-Attribut des Formulars (`product add`) folgt der Auswahl: Variante und Preis der
+                // angezeigten Ausführung, nicht die der Seite beim Laden. Fehlt das Attribut (Tagging aus), bleibt alles wie es ist.
+                var tracked = cartVariant && cartVariant.form ? cartVariant.form : null;
+                var attribute = tracked ? tracked.getAttribute('data-elb-product') : null;
+                if (attribute) {
+                    // Nur Einträge, vor denen kein Backslash steht: `\;` ist ein maskiertes Semikolon im Wert.
+                    attribute = attribute.replace(/(^|[^\\];)variant:[^;]*/, '$1variant:' + match.code);
+                    if (null !== match.tracked && undefined !== match.tracked) {
+                        attribute = attribute.replace(/(^|[^\\];)price:[^;]*/, '$1price:' + match.tracked);
+                    }
+                    tracked.setAttribute('data-elb-product', attribute);
+                }
+                if (cartSubmit) cartSubmit.disabled = !match.inStock;
+
+                if (price && match.price) price.textContent = match.price;
+                if (taxOnTop) taxOnTop.hidden = !match.taxOnTop;
+                if (original) original.hidden = !match.original;
+                if (original && match.original) original.textContent = match.original;
+                if (stock) {
+                    stock.textContent = match.inStock ? 'verfügbar' : 'nicht verfügbar';
+                    stock.classList.toggle('text-green-700', match.inStock);
+                    stock.classList.toggle('text-red-600', !match.inStock);
+                }
+            });
+
+            var mainImage = document.getElementById('wsc-sylius-main-image');
+            document.querySelectorAll('[data-wsc-sylius-image]').forEach(function (link) {
+                link.addEventListener('click', function (event) {
+                    if (!mainImage) return;
+                    event.preventDefault();
+                    mainImage.src = link.getAttribute('data-wsc-sylius-image');
+                });
+            });
+        })();
+    </script>
+{% endblock %}

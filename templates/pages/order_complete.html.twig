@@ -1,0 +1,60 @@
+{#
+    Dankesseite nach dem Kauf (#31).
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/pages/order_complete.html.twig.
+
+    Die Bestellung wird einmal geliefert (danach ist der Warenkorb leer); ein Neuladen zeigt deshalb
+    den Hinweis ohne Bestellung. Der JSON-Block unten ist reine Information ohne Skriptwirkung —
+    er sendet nichts. Ob daraus ein `purchase`-Ereignis wird, entscheidet das Tracking nach der
+    Einwilligung.
+#}
+{% extends '@WSCSuluSyliusHeadless/layout.html.twig' %}
+
+{% block title %}Vielen Dank für Ihre Bestellung{% endblock %}
+
+{% block head %}
+    {# Eine persönliche Seite, nie im Index (#22) — und nie im Zwischenspeicher (#28). #}
+    <meta name="robots" content="noindex,nofollow">
+{% endblock %}
+
+{% block content %}
+    {# Marker: das Widget "aktuelle Bestellungen" bleibt hier aus (#47) #}
+    <span hidden data-wsc-no-live-orders></span>
+    {% if unavailable %}
+        <h1 class="text-3xl font-semibold">Bestellung</h1>
+        <p class="mt-8" role="alert">
+            Die Bestelldaten stehen gerade nicht zur Verfügung. Ihre Bestellung ist nicht verloren —
+            die Bestätigung kommt per E-Mail. Bitte laden Sie die Seite gleich noch einmal.
+        </p>
+    {% elseif order %}
+        <h1 class="text-3xl font-semibold">Vielen Dank für Ihre Bestellung</h1>
+        <p class="mt-4" data-wsc-sylius-order-number>Ihre Bestellnummer: <strong>{{ order.number }}</strong></p>
+        <p class="mt-2 text-gray-600">Die Bestätigung erhalten Sie per E-Mail.</p>
+
+        <ul class="mt-6 divide-y" data-wsc-sylius-order-items>
+            {% for item in order.items %}
+                <li class="flex justify-between py-2">
+                    <span>{{ item.quantity }} × {{ item.productName }}{% if item.variantName %} ({{ item.variantName }}){% endif %}</span>
+                    <span>{{ item.total.toDecimal|number_format(2, ',', '.') }} {{ item.total.currencyCode }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <p class="mt-4 text-right text-xl" data-wsc-sylius-order-total>
+            Gesamtsumme: {{ order.total.toDecimal|number_format(2, ',', '.') }} {{ order.total.currencyCode }}
+        </p>
+
+        {# Bestelldaten für das Tracking (#31): ohne Namen, Adressen und Mailadressen. Sendet nichts. #}
+        {# nosemgrep: generic.html-templates.security.var-in-script-tag.var-in-script-tag — JSON-Daten, kodiert mit JSON_HEX_TAG/AMP/APOS/QUOT: der Block kann nicht verlassen werden #}
+        <script type="application/json" data-wsc-sylius-purchase>{{ purchaseJson|raw }}</script>
+    {% else %}
+        <h1 class="text-3xl font-semibold">Bestellung</h1>
+        <p class="mt-8" data-wsc-sylius-no-order>
+            Wir finden hier keine neue Bestellung. Falls Sie gerade bestellt haben, kommt die
+            {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+            Bestätigung per E-Mail. Ihren <a href="{{ cartUrl }}" class="underline">Warenkorb</a> können
+            Sie jederzeit ansehen.
+        </p>
+    {% endif %}
+{% endblock %}

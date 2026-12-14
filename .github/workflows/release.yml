@@ -1,0 +1,57 @@
+name: Release-Prüfung
+
+# Läuft nur bei einem Release-Tag (v*), nicht bei jedem Push: Die Entwicklung und alle
+# täglichen Prüfungen laufen in Forgejo. Dieser Workflow ist die zweite Stufe und liefert,
+# was dort nicht geht: Prüfung des Pakets gegen die Advisory-Datenbank von GitHub/Packagist
+# auf einem frischen Stand und ein Aufbau des Pakets auf fremder Infrastruktur.
+#
+# Bewusst ohne externe Actions (nichts zu pinnen, nichts zu aktualisieren).
+# CodeQL ist hier NICHT eingebunden: Es unterstützt kein PHP, und das Bundle enthält kein
+# eigenständiges JavaScript. Ein Lauf würde nichts prüfen.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ALLOW_SUPERUSER: "1"
+  COMPOSER_NO_INTERACTION: "1"
+  COMPOSER_MEMORY_LIMIT: "-1"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: php:8.4-cli
+    steps:
+      - name: Systempakete installieren
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates unzip zip libzip-dev
+      - name: Quellcode auschecken (ohne externe Action)
+        run: |
+          git config --global --add safe.directory "$(pwd)"
+          git init -q .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 | tr -d '\n')
+          git -c http.extraheader="Authorization: Basic ${AUTH}" fetch --depth 1 origin "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: Composer installieren
+        run: |
+          docker-php-ext-install zip
+          curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+      - name: composer.json prüfen
+        run: composer validate --strict
+      - name: Abhängigkeiten auflösen
+        # Bibliothek ohne composer.lock: aktuelle Fassungen von Sulu ^3.0 und Symfony ^7.0
+        run: composer update --no-progress --prefer-dist
+      - name: Bekannte Schwachstellen in Abhängigkeiten
+        run: composer audit
+      - name: Tests
+        run: vendor/bin/phpunit
+      - name: Paket bauen und Inhalt zeigen
+        run: |
+          BUNDLE_DIR="${GITHUB_REPOSITORY##*/}"
+          git archive --format=zip --prefix="${BUNDLE_DIR}/" -o "${BUNDLE_DIR}-${GITHUB_REF_NAME}.zip" "${GITHUB_SHA}"
+          unzip -l "${BUNDLE_DIR}-${GITHUB_REF_NAME}.zip"

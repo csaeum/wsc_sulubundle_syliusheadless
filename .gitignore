@@ -1,0 +1,39 @@
+# Abhängigkeiten
+/vendor/
+/node_modules/
+
+# Das Bundle ist eine Bibliothek: keine composer.lock im Repository, damit die
+# CI laufend gegen aktuelle Fassungen von Sulu und Symfony prüft.
+/composer.lock
+
+# Symfony
+/var/
+/.env.local
+/.env.*.local
+
+# Werkzeug-Caches
+# PHPUnit 12 legt ein Verzeichnis an (cacheDirectory in phpunit.xml), nicht die
+# alte Datei .phpunit.result.cache — beide Namen ausschliessen.
+/.phpunit.cache/
+/.phpunit.result.cache
+/.php-cs-fixer.cache
+/.phpstan.cache/
+
+# Lokale Überschreibungen der Werkzeug-Konfiguration
+/phpunit.xml.local
+/phpstan.neon.local
+
+# Build-Artefakte
+/build/
+*.zip
+
+# System
+.DS_Store
+npm-debug.log
+yarn-error.log
+
+# PHPStorm: .idea/ wird bewusst getrackt, nur die Modul-Dateien nicht
+*.iml
+/.idea/workspace.xml
+/.idea/tasks.xml
+/.idea/shelf/

@@ -1,0 +1,82 @@
+<?xml version="1.0" ?>
+<!--
+    Globaler Blocktyp: Produktliste.
+
+    Wird von Seitenvorlagen über <type ref="wsc_sylius_product_list"/> eingebunden.
+    Gespeichert werden ausschliesslich Referenzen — Produktcodes beziehungsweise die
+    Kategorie, aus der die Produkte stammen sollen.
+-->
+<template xmlns="http://schemas.sulu.io/template/template"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/template-1.0.xsd">
+
+    <key>wsc_sylius_product_list</key>
+
+    <meta>
+        <title lang="de">Produktliste</title>
+        <title lang="en">Product list</title>
+    </meta>
+
+    <properties>
+        <property name="headline" type="text_line">
+            <meta>
+                <title lang="de">Überschrift</title>
+                <title lang="en">Headline</title>
+            </meta>
+        </property>
+
+        <property name="source" type="single_select">
+            <meta>
+                <title lang="de">Herkunft der Produkte</title>
+                <title lang="en">Where the products come from</title>
+            </meta>
+            <params>
+                <param name="default_value" value="automatic"/>
+                <param name="values" type="collection">
+                    <param name="automatic">
+                        <meta>
+                            <title lang="de">Aus einer Kategorie</title>
+                            <title lang="en">From a category</title>
+                        </meta>
+                    </param>
+                    <param name="manual">
+                        <meta>
+                            <title lang="de">Einzeln ausgewählt</title>
+                            <title lang="en">Picked individually</title>
+                        </meta>
+                    </param>
+                </param>
+            </params>
+        </property>
+
+        <!--
+            Sulus eigene SmartContent-Oberfläche: Kategorie als Datenquelle,
+            Sortierung und Anzahl. Der Provider dahinter fragt die Shop-API.
+        -->
+        <property name="automatic" type="smart_content"
+                  visibleCondition="__parent.source != 'manual'">
+            <meta>
+                <title lang="de">Kategorie und Umfang</title>
+                <title lang="en">Category and scope</title>
+            </meta>
+            <params>
+                <param name="provider" value="wsc_sylius_products"/>
+                <!--
+                    Kein max_per_page: Sulu würde die Seitengrösse dann über die
+                    eingestellte Anzahl stellen (`limit = maxPerPage ?? limitResult`),
+                    und die Angabe des Redakteurs bliebe wirkungslos. Eine
+                    blätterbare Produktliste gehört auf die Kategorieseite (#18),
+                    nicht in einen Inhaltsblock.
+                -->
+            </params>
+        </property>
+
+        <property name="manual" type="wsc_sylius_product_selection"
+                  visibleCondition="__parent.source == 'manual'">
+            <meta>
+                <title lang="de">Produkte</title>
+                <title lang="en">Products</title>
+            </meta>
+        </property>
+    </properties>
+</template>

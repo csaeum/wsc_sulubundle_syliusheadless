@@ -1,0 +1,835 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # Ein eigener HTTP-Client für den Shop, **nicht** der gemeinsame `http_client`.
+    # Der schreibt im Log-Kanal `http_client` jede Anfrage mit vollständiger Adresse
+    # mit — und damit den Warenkorb-Token aus `orders/<token>` (#25). Gemessen im
+    # Testprojekt. Eine Schwärzung im SyliusApiClient greift dort nicht, der Eintrag
+    # entsteht eine Schicht darunter. Die Aufrufe des Bundles stehen stattdessen,
+    # geschwärzt, im Kanal `wsc_sylius`.
+    wsc_sulu_sylius_headless.http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+
+    # Einzige Stelle, über die das Bundle mit Sylius spricht. Die Werte stammen
+    # aus der Bundle-Konfiguration (config/packages/wsc_sulu_sylius_headless.yaml).
+    WSC\SuluSyliusHeadlessBundle\Client\SyliusApiClient:
+        arguments:
+            $httpClient: '@wsc_sulu_sylius_headless.http_client'
+            $baseUrl: '%wsc_sulu_sylius_headless.api.base_url%'
+            $timeout: '%wsc_sulu_sylius_headless.api.timeout%'
+            $maxDuration: '%wsc_sulu_sylius_headless.api.max_duration%'
+            $logger: '@?logger'
+            $debug: '%wsc_sulu_sylius_headless.api.debug%'
+            $slowCallMs: '%wsc_sulu_sylius_headless.api.slow_call_ms%'
+        tags:
+            # Eigener Log-Kanal, damit sich die Shop-Aufrufe später gezielt
+            # auswerten lassen (Diagnose, Issue #36).
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Katalogdaten mit Zwischenspeicher. Kann ausschliesslich lesen — Warenkorb-
+    # und Kundenaufrufe gehen direkt über den SyliusApiClient.
+    WSC\SuluSyliusHeadlessBundle\Cache\CachedCatalogClient:
+        arguments:
+            $client: '@WSC\SuluSyliusHeadlessBundle\Client\SyliusApiClient'
+            $catalogCache: '@wsc_sulu_sylius_headless.catalog'
+            $ttl: '%wsc_sulu_sylius_headless.cache.catalog_ttl%'
+            $enabled: '%wsc_sulu_sylius_headless.cache.enabled%'
+            $logger: '@?logger'
+            $debug: '%wsc_sulu_sylius_headless.api.debug%'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Command\ClearCatalogCacheCommand:
+        arguments:
+            $catalogCache: '@wsc_sulu_sylius_headless.catalog'
+        tags:
+            - { name: 'console.command' }
+
+    WSC\SuluSyliusHeadlessBundle\Catalog\ProductMapper: ~
+
+    WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository:
+        arguments:
+            $catalog: '@WSC\SuluSyliusHeadlessBundle\Cache\CachedCatalogClient'
+            $mapper: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductMapper'
+            $listingVariants: '%wsc_sulu_sylius_headless.catalog.listing_variants%'
+
+    # Auswahlgruppen eines Produkts. Eigenes Repository, weil die Shop-API
+    # Gruppen und Werte getrennt führt und das Zusammensetzen eine Aufgabe für
+    # sich ist.
+    WSC\SuluSyliusHeadlessBundle\Catalog\ProductOptionRepository:
+        arguments:
+            $catalog: '@WSC\SuluSyliusHeadlessBundle\Cache\CachedCatalogClient'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Entscheidet, welche Ausführung eine Produktseite zeigt.
+    WSC\SuluSyliusHeadlessBundle\Catalog\VariantSelector: ~
+
+    # Bildet das Adress-Anhängsel einer Ausführung (#21). Der Standard-Slugger
+    # von Symfony reicht — eine eigene Konfiguration wäre eine Stelle mehr,
+    # an der die Sprache der Adressen von der des restlichen Shops abweichen
+    # könnte.
+    WSC\SuluSyliusHeadlessBundle\Catalog\VariantSlugGenerator: ~
+
+    # Liest Seite, Sortierung und Unterkategorie aus der Adresse einer
+    # Kategorieseite — und prüft sie, bevor sie an die Shop-API gehen.
+    WSC\SuluSyliusHeadlessBundle\Catalog\Listing\ListingQueryFactory: ~
+
+    WSC\SuluSyliusHeadlessBundle\Catalog\TaxonMapper: ~
+
+    # Lieferländer des Channels (#34): GET /countries ist in der Shop-API kanalbasiert.
+    WSC\SuluSyliusHeadlessBundle\Catalog\CountryRepository:
+        arguments:
+            $catalog: '@WSC\SuluSyliusHeadlessBundle\Cache\CachedCatalogClient'
+
+    WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository:
+        arguments:
+            $catalog: '@WSC\SuluSyliusHeadlessBundle\Cache\CachedCatalogClient'
+            $mapper: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonMapper'
+
+    # Fragt den Shop, mit welchem Channel er auf die konfigurierte Basis-URL
+    # antwortet. Eigener Cache-Eintrag im Katalog-Pool, damit ihn
+    # `wsc:sylius:cache:clear` mit erfasst.
+    WSC\SuluSyliusHeadlessBundle\Context\ChannelProvider:
+        arguments:
+            $client: '@WSC\SuluSyliusHeadlessBundle\Client\SyliusApiClient'
+            $channelCache: '@wsc_sulu_sylius_headless.catalog'
+            $ttl: '%wsc_sulu_sylius_headless.cache.catalog_ttl%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'kernel.reset', method: 'reset' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Die eine Stelle, an der aus Webspace und Sulu-Locale ein Shop-Kontext wird.
+    # Der RequestAnalyzer ist optional: Ausserhalb eines Website-Containers gibt
+    # es ihn nicht, und dort führt forWebspace() zum Ziel.
+    WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver:
+        arguments:
+            $channels: '%wsc_sulu_sylius_headless.channels%'
+            $channelProvider: '@WSC\SuluSyliusHeadlessBundle\Context\ChannelProvider'
+            $requestAnalyzer: '@?Sulu\Component\Webspace\Analyzer\RequestAnalyzerInterface'
+
+    # Auswahl-Oberfläche im Sulu-Admin. Der Controller antwortet in der Form,
+    # die Sulus Listen erwarten — dadurch genügt die vorhandene
+    # React-Komponente, und das Bundle braucht keinen eigenen Admin-Build.
+    WSC\SuluSyliusHeadlessBundle\Admin\ProductSelectionController:
+        public: true
+        arguments:
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+
+    WSC\SuluSyliusHeadlessBundle\Admin\ProductListMetadataLoader:
+        arguments:
+            $translator: '@translator'
+        tags:
+            - { name: 'sulu_admin.list_metadata_loader' }
+
+    # Kategoriebaum für das Auswahlfeld und als Datenquelle des Blocks.
+    WSC\SuluSyliusHeadlessBundle\Admin\TaxonSelectionController:
+        public: true
+        arguments:
+            $taxons: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+
+    WSC\SuluSyliusHeadlessBundle\Admin\TaxonListMetadataLoader:
+        arguments:
+            $translator: '@translator'
+        tags:
+            - { name: 'sulu_admin.list_metadata_loader' }
+
+    # Lädt die Produkte zu den gespeicherten Codes, gebündelt je Seitenaufbau.
+    WSC\SuluSyliusHeadlessBundle\Content\ResourceLoader\ProductResourceLoader:
+        arguments:
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $availability: '@WSC\SuluSyliusHeadlessBundle\Context\ShopAvailability'
+            $logger: '@?logger'
+        tags:
+            # `key` ist das Merkmal, unter dem Sulu den Lader findet; ohne den
+            # Eintrag käme er aus getKey() — ausgeschrieben ist es nachvollziehbarer.
+            - { name: 'sulu_content.resource_loader', key: 'wsc_sylius_product' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Content\PropertyResolver\ProductSelectionPropertyResolver:
+        tags:
+            - { name: 'sulu_content.property_resolver', type: 'wsc_sylius_product_selection' }
+
+    WSC\SuluSyliusHeadlessBundle\Content\PropertyResolver\SingleProductSelectionPropertyResolver:
+        tags:
+            - { name: 'sulu_content.property_resolver', type: 'wsc_sylius_single_product_selection' }
+
+    WSC\SuluSyliusHeadlessBundle\Content\ResourceLoader\TaxonResourceLoader:
+        arguments:
+            $taxons: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $availability: '@WSC\SuluSyliusHeadlessBundle\Context\ShopAvailability'
+            $logger: '@?logger'
+        tags:
+            - { name: 'sulu_content.resource_loader', key: 'wsc_sylius_taxon' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Content\PropertyResolver\TaxonSelectionPropertyResolver:
+        tags:
+            - { name: 'sulu_content.property_resolver', type: 'wsc_sylius_taxon_selection' }
+
+    WSC\SuluSyliusHeadlessBundle\Content\PropertyResolver\SingleTaxonSelectionPropertyResolver:
+        tags:
+            - { name: 'sulu_content.property_resolver', type: 'wsc_sylius_single_taxon_selection' }
+
+    # Datenquelle des Produktlisten-Blocks. Damit bekommt der Block Sulus eigene
+    # SmartContent-Oberfläche: Kategorie, Sortierung, Anzahl.
+    WSC\SuluSyliusHeadlessBundle\SmartContent\ProductSmartContentProvider:
+        arguments:
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $availability: '@WSC\SuluSyliusHeadlessBundle\Context\ShopAvailability'
+        tags:
+            - { name: 'sulu_content.smart_content_provider', type: 'wsc_sylius_products' }
+
+    # ---------------------------------------------------------------------
+    # Adressen der Shop-Seiten (#16)
+    # ---------------------------------------------------------------------
+
+    # Liest die Marker-Segmente und die Vorlage der Shop-Seite aus derselben
+    # Konfiguration, in der auch Channel und Sprachen stehen.
+    WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig:
+        arguments:
+            $channels: '%wsc_sulu_sylius_headless.channels%'
+
+    WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext: ~
+
+    WSC\SuluSyliusHeadlessBundle\Routing\ShopPathParser:
+        arguments:
+            $config: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+
+    # Baut die absolute Adresse einer Shop-Seite in einer beliebigen Sprache,
+    # ohne laufende Anfrage — Grundlage von Sitemap (#23) und Hreflang (#24).
+    WSC\SuluSyliusHeadlessBundle\Routing\ShopAbsoluteUrlResolver:
+        arguments:
+            $webspaceManager: '@sulu_core.webspace.webspace_manager'
+            $pathParser: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopPathParser'
+
+    # Läuft mit Priorität 10 und damit **nach** Sulus eigenem Route-Loader
+    # (100): Eine redaktionelle Seite kann von einer Shop-Adresse deshalb nicht
+    # verdeckt werden.
+    WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteLoader:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $config: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+            $parser: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopPathParser'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $taxons: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository'
+            $options: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductOptionRepository'
+            $variantSlugs: '@WSC\SuluSyliusHeadlessBundle\Catalog\VariantSlugGenerator'
+            $logger: '@?logger'
+        tags:
+            - { name: 'sulu_route.route_collection_for_request_loader', priority: 10 }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Die Suchseite: reiner Zeichenkettenvergleich, kein Shop und keine
+    # Datenbank. Gleiche Priorität wie der Shop-Loader — eine redaktionelle
+    # Seite unter derselben Adresse gewinnt weiterhin.
+    WSC\SuluSyliusHeadlessBundle\Routing\SearchRouteLoader:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $config: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+            $parser: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopPathParser'
+        tags:
+            - { name: 'sulu_route.route_collection_for_request_loader', priority: 10 }
+
+    WSC\SuluSyliusHeadlessBundle\Routing\ProductRouteDefaultsProvider:
+        tags:
+            - { name: 'sulu_route.route_defaults_provider', resource_key: 'wsc_sylius_product' }
+
+    WSC\SuluSyliusHeadlessBundle\Routing\TaxonRouteDefaultsProvider:
+        tags:
+            - { name: 'sulu_route.route_defaults_provider', resource_key: 'wsc_sylius_taxon' }
+
+    # Gemerkte Variantenadressen (#21) — nur erreichbar, wenn Sulus eigener
+    # Route-Abgleich sie in der Tabelle findet. Frisch geraten löst sie niemand
+    # auf: Anders als Produkt und Kategorie kennt der Shop-Loader (Priorität
+    # 10) kein Verfahren, aus einer Variantenadresse rückwärts auf Produkt und
+    # Ausführung zu schliessen.
+    WSC\SuluSyliusHeadlessBundle\Routing\VariantRouteDefaultsProvider:
+        tags:
+            - { name: 'sulu_route.route_defaults_provider', resource_key: 'wsc_sylius_variant' }
+
+    # Merkt sich ausgelieferte Adressen. Dadurch — und nur dadurch — kann Sulu
+    # eine später geänderte Adresse dauerhaft weiterleiten.
+    WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteRegistrar:
+        arguments:
+            $routes: '@Sulu\Route\Domain\Repository\RouteRepositoryInterface'
+            $entityManager: '@doctrine.orm.entity_manager'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Entscheidet über das Robots-Meta-Tag der Shop-Seiten (#22). Reine Logik,
+    # ohne eigene Abhängigkeiten — deshalb ohne weitere Argumente.
+    WSC\SuluSyliusHeadlessBundle\Seo\RobotsResolver: ~
+
+    # Die Adressen eines Produkts oder einer Kategorie in jeder Sprache des
+    # Webspace, fürs `hreflang`-Attribut (#24).
+    WSC\SuluSyliusHeadlessBundle\Seo\HreflangResolver:
+        arguments:
+            $routeConfig: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopAbsoluteUrlResolver'
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $taxons: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # ---------------------------------------------------------------------
+    # Sitemap für Produkte und Kategorien (#23)
+    # ---------------------------------------------------------------------
+
+    # Übersetzt einen angefragten Host in die Webspaces und Sprachen dieses
+    # Bundles. `$environment` kommt vom Kernel, nicht aus der eigenen
+    # Konfiguration: Es ist dieselbe Grösse, mit der Sulu selbst seine Portale
+    # unterscheidet (dev/prod), keine Angabe dieses Bundles.
+    WSC\SuluSyliusHeadlessBundle\Sitemap\SitemapWebspaceResolver:
+        arguments:
+            $environment: '%kernel.environment%'
+
+    WSC\SuluSyliusHeadlessBundle\Sitemap\ProductSitemapProvider:
+        tags:
+            - { name: 'sulu.sitemap.provider' }
+
+    WSC\SuluSyliusHeadlessBundle\Sitemap\TaxonSitemapProvider:
+        tags:
+            - { name: 'sulu.sitemap.provider' }
+
+    WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator:
+        arguments:
+            $parser: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopPathParser'
+            $routeGenerator: '@Sulu\Route\Application\Routing\Generator\RouteGeneratorInterface'
+            $requestAnalyzer: '@?Sulu\Component\Webspace\Analyzer\RequestAnalyzerInterface'
+
+    # Macht aus einem Treffer eine Adresse — je Art auf ihrem eigenen Weg.
+    # Gebraucht von der Trefferliste in Twig und von der Sofortsuche.
+    WSC\SuluSyliusHeadlessBundle\Search\Page\SearchResultUrls:
+        arguments:
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+
+    # Merkt sich je Anfrage, ob der Shop geantwortet hat. Nur dadurch kann ein
+    # Block den Unterschied zeigen zwischen „nichts gepflegt" und „Shop steht".
+    WSC\SuluSyliusHeadlessBundle\Context\ShopAvailability:
+        arguments:
+            $logger: '@?logger'
+        tags:
+            - { name: 'kernel.reset', method: 'reset' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Twig\ShopStatusExtension:
+        arguments:
+            $availability: '@WSC\SuluSyliusHeadlessBundle\Context\ShopAvailability'
+        tags:
+            - { name: 'twig.extension' }
+
+    # Liefert das Skript der Sofortsuche einmal je Anfrage aus, auch wenn das
+    # Formular mehrfach eingebunden ist.
+    WSC\SuluSyliusHeadlessBundle\Twig\SearchScriptExtension:
+        tags:
+            - { name: 'twig.extension' }
+            - { name: 'kernel.reset', method: 'reset' }
+
+    WSC\SuluSyliusHeadlessBundle\Twig\ShopUrlExtension:
+        arguments:
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $resultUrls: '@WSC\SuluSyliusHeadlessBundle\Search\Page\SearchResultUrls'
+        tags:
+            - { name: 'twig.extension' }
+
+    WSC\SuluSyliusHeadlessBundle\Controller\ProductPageController:
+        arguments:
+            $logger: '@?logger'
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $registrar: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteRegistrar'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $twig: '@twig'
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $options: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductOptionRepository'
+            $selector: '@WSC\SuluSyliusHeadlessBundle\Catalog\VariantSelector'
+            $variantSlugs: '@WSC\SuluSyliusHeadlessBundle\Catalog\VariantSlugGenerator'
+            $routeConfig: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+            $robots: '@WSC\SuluSyliusHeadlessBundle\Seo\RobotsResolver'
+            $hreflang: '@WSC\SuluSyliusHeadlessBundle\Seo\HreflangResolver'
+            $priceBasis: '@WSC\SuluSyliusHeadlessBundle\PriceBasis\PriceBasisClient'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Steuerbasis der Preise je Variante (#75)
+    WSC\SuluSyliusHeadlessBundle\PriceBasis\PriceBasisClient:
+        arguments:
+            $httpClient: '@wsc_sulu_sylius_headless.http_client'
+            $api: '@WSC\SuluSyliusHeadlessBundle\Client\SyliusApiClient'
+            $cache: '@cache.app'
+            $clock: '@clock'
+            $secret: '%wsc_sulu_sylius_headless.handover.shared_secret%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Kategorieseite auf Variantenebene (#43)
+    WSC\SuluSyliusHeadlessBundle\Catalog\Listing\VariantListingBuilder:
+        arguments:
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $logger: '@?logger'
+
+    WSC\SuluSyliusHeadlessBundle\Controller\CategoryPageController:
+        arguments:
+            $logger: '@?logger'
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $registrar: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteRegistrar'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $twig: '@twig'
+            $routeConfig: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+            $robots: '@WSC\SuluSyliusHeadlessBundle\Seo\RobotsResolver'
+            $hreflang: '@WSC\SuluSyliusHeadlessBundle\Seo\HreflangResolver'
+            $taxons: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository'
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $variantListings: '@WSC\SuluSyliusHeadlessBundle\Catalog\Listing\VariantListingBuilder'
+            $listingQueries: '@WSC\SuluSyliusHeadlessBundle\Catalog\Listing\ListingQueryFactory'
+            $itemsPerPage: '%wsc_sulu_sylius_headless.catalog.items_per_page%'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Liest Begriff und Seitenzahlen aus der Adresse der Suchseite — und
+    # normalisiert sie, bevor sie irgendwohin weitergereicht werden.
+    WSC\SuluSyliusHeadlessBundle\Search\Page\SearchQueryFactory: ~
+
+    # Liest den Index. Sucht über den Alias, nie über einen Index mit
+    # Zeitstempel — während eines Neuaufbaus zeigt der Alias auf den alten,
+    # vollständigen Stand.
+    WSC\SuluSyliusHeadlessBundle\Search\Page\Searcher:
+        arguments:
+            $client: '@WSC\SuluSyliusHeadlessBundle\Search\OpenSearchClient'
+            $schema: '@WSC\SuluSyliusHeadlessBundle\Search\IndexSchema'
+            $names: '@WSC\SuluSyliusHeadlessBundle\Search\IndexNames'
+            $resultsPerPage: '%wsc_sulu_sylius_headless.search.results_per_page%'
+
+    WSC\SuluSyliusHeadlessBundle\Controller\SearchPageController:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $queries: '@WSC\SuluSyliusHeadlessBundle\Search\Page\SearchQueryFactory'
+            $searcher: '@WSC\SuluSyliusHeadlessBundle\Search\Page\Searcher'
+            $twig: '@twig'
+            $logger: '@?logger'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Sofortsuche (#60): wenige Treffer als JSON, während jemand tippt. Liegt
+    # als Geschwister unter der Suchseite, damit Sulu Webspace und Sprache
+    # genauso auflöst wie dort.
+    WSC\SuluSyliusHeadlessBundle\Controller\SearchSuggestController:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $resultUrls: '@WSC\SuluSyliusHeadlessBundle\Search\Page\SearchResultUrls'
+            $queries: '@WSC\SuluSyliusHeadlessBundle\Search\Page\SearchQueryFactory'
+            $searcher: '@WSC\SuluSyliusHeadlessBundle\Search\Page\Searcher'
+            $suggestionsPerGroup: '%wsc_sulu_sylius_headless.search.suggestions_per_group%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Suchindex (#58). Die Suche ist ein abgeleiteter Zwischenspeicher: Ohne
+    # hinterlegte Adresse bleiben die Dienste bestehen und melden im Klartext,
+    # dass nichts eingerichtet ist — der Katalog läuft davon unberührt weiter.
+    WSC\SuluSyliusHeadlessBundle\Search\OpenSearchClient:
+        arguments:
+            $httpClient: '@http_client'
+            $baseUrl: '%wsc_sulu_sylius_headless.search.base_url%'
+            $timeout: '%wsc_sulu_sylius_headless.search.timeout%'
+            $maxDuration: '%wsc_sulu_sylius_headless.search.max_duration%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Search\IndexSchema:
+        arguments:
+            $analyzers: '%wsc_sulu_sylius_headless.search.analyzers%'
+
+    WSC\SuluSyliusHeadlessBundle\Search\IndexNames:
+        arguments:
+            $prefix: '%wsc_sulu_sylius_headless.search.index_prefix%'
+
+    # Dieselbe Zuordnung wie der Shop-Kontext: Eine eigene Liste für die Suche
+    # wäre eine zweite Stelle, an der eine neue Sprache vergessen wird.
+    WSC\SuluSyliusHeadlessBundle\Search\SearchTargets:
+        arguments:
+            $channels: '%wsc_sulu_sylius_headless.channels%'
+
+    WSC\SuluSyliusHeadlessBundle\Search\IndexManager: ~
+
+    WSC\SuluSyliusHeadlessBundle\Command\CreateSearchIndexCommand:
+        tags:
+            - { name: 'console.command' }
+
+    # Für den Suchindex wird am Katalog-Cache **vorbei** gelesen: Ein Neuaufbau
+    # soll den heutigen Stand des Shops abbilden, nicht den von vor bis zu einer
+    # Stunde. Dieselbe Klasse, nur mit abgeschaltetem Zwischenspeicher — der
+    # Cache der Website bleibt davon unberührt.
+    wsc_sulu_sylius_headless.search.catalog_client:
+        class: WSC\SuluSyliusHeadlessBundle\Cache\CachedCatalogClient
+        arguments:
+            $client: '@WSC\SuluSyliusHeadlessBundle\Client\SyliusApiClient'
+            $catalogCache: '@wsc_sulu_sylius_headless.catalog'
+            $ttl: '%wsc_sulu_sylius_headless.cache.catalog_ttl%'
+            $enabled: false
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    wsc_sulu_sylius_headless.search.product_repository:
+        class: WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository
+        arguments:
+            $catalog: '@wsc_sulu_sylius_headless.search.catalog_client'
+            $mapper: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductMapper'
+
+    wsc_sulu_sylius_headless.search.taxon_repository:
+        class: WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository
+        arguments:
+            $catalog: '@wsc_sulu_sylius_headless.search.catalog_client'
+            $mapper: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonMapper'
+
+    WSC\SuluSyliusHeadlessBundle\Search\Document\ProductDocumentFactory: ~
+
+    WSC\SuluSyliusHeadlessBundle\Search\Indexer\TaxonNameResolver:
+        arguments:
+            $taxons: '@wsc_sulu_sylius_headless.search.taxon_repository'
+            $products: '@wsc_sulu_sylius_headless.search.product_repository'
+
+    WSC\SuluSyliusHeadlessBundle\Search\Indexer\ProductIndexer:
+        arguments:
+            $products: '@wsc_sulu_sylius_headless.search.product_repository'
+            $categories: '@WSC\SuluSyliusHeadlessBundle\Search\Indexer\TaxonNameResolver'
+            $documents: '@WSC\SuluSyliusHeadlessBundle\Search\Document\ProductDocumentFactory'
+            $client: '@WSC\SuluSyliusHeadlessBundle\Search\OpenSearchClient'
+
+    WSC\SuluSyliusHeadlessBundle\Command\ReindexSearchCommand:
+        tags:
+            - { name: 'console.command' }
+
+    # Sulu-Inhalte im selben Index wie die Produkte (#58, Schritt 4). Das
+    # Article-Repository ist **optional**: Ohne das Article-Bundle indexiert der
+    # Lauf nur Seiten, statt beim Start zu scheitern.
+    WSC\SuluSyliusHeadlessBundle\Search\Document\ContentDocumentFactory: ~
+
+    WSC\SuluSyliusHeadlessBundle\Search\Indexer\ContentIndexer:
+        arguments:
+            $pages: '@sulu_page.page_repository'
+            $contentManager: '@sulu_content.content_manager'
+            $documents: '@WSC\SuluSyliusHeadlessBundle\Search\Document\ContentDocumentFactory'
+            $client: '@WSC\SuluSyliusHeadlessBundle\Search\OpenSearchClient'
+            $articles: '@?sulu_article.article_repository'
+
+    # Laufende Aktualisierung (#58, Schritt 5). Schreibt einzelne Dokumente in
+    # den Index hinter dem Alias — Fehler werden protokolliert, nie
+    # weitergereicht: Der redaktionelle Betrieb darf an einer ausgefallenen
+    # Suche nicht scheitern.
+    WSC\SuluSyliusHeadlessBundle\Search\Indexer\DocumentWriter:
+        arguments:
+            $client: '@WSC\SuluSyliusHeadlessBundle\Search\OpenSearchClient'
+            $indexManager: '@WSC\SuluSyliusHeadlessBundle\Search\IndexManager'
+            $targets: '@WSC\SuluSyliusHeadlessBundle\Search\SearchTargets'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Gibt Produkt- und Kategorieseiten für den HTTP-Cache frei (#28) — die einzige Stelle dafür.
+    WSC\SuluSyliusHeadlessBundle\Cache\CatalogPageCacheListener:
+        arguments:
+            $pageTtl: '%wsc_sulu_sylius_headless.cache.page_ttl%'
+
+    WSC\SuluSyliusHeadlessBundle\Search\Indexer\ContentChangeListener:
+        arguments:
+            $indexer: '@WSC\SuluSyliusHeadlessBundle\Search\Indexer\ContentIndexer'
+            $writer: '@WSC\SuluSyliusHeadlessBundle\Search\Indexer\DocumentWriter'
+            $enabled: '%wsc_sulu_sylius_headless.search.live_updates%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Search\WebhookSignature:
+        arguments:
+            $secret: '%wsc_sulu_sylius_headless.search.webhook_secret%'
+            $tolerance: '%wsc_sulu_sylius_headless.search.webhook_tolerance%'
+
+    WSC\SuluSyliusHeadlessBundle\Controller\SearchWebhookController:
+        arguments:
+            $signature: '@WSC\SuluSyliusHeadlessBundle\Search\WebhookSignature'
+            $productIndexer: '@WSC\SuluSyliusHeadlessBundle\Search\Indexer\ProductIndexer'
+            $writer: '@WSC\SuluSyliusHeadlessBundle\Search\Indexer\DocumentWriter'
+            $indexManager: '@WSC\SuluSyliusHeadlessBundle\Search\IndexManager'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $logger: '@?logger'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Warenkorb (#25). Der Token liegt in der Sulu-Session, der Zustand in Sylius.
+    # Bewusst am SyliusApiClient und nicht am CachedCatalogClient: Warenkorbdaten
+    # gehören einem Besucher und dürfen in keinen gemeinsamen Cache.
+    WSC\SuluSyliusHeadlessBundle\Cart\CartTokenStorage: ~
+
+    # Übergabe an den Checkout (#30): signierter Serveraufruf an Sylius. Eigener, logger-freier
+    # HTTP-Client wie der SyliusApiClient — der Aufruf trägt den Order-Token im Body.
+    WSC\SuluSyliusHeadlessBundle\Cart\CheckoutHandover:
+        arguments:
+            $httpClient: '@wsc_sulu_sylius_headless.http_client'
+            $api: '@WSC\SuluSyliusHeadlessBundle\Client\SyliusApiClient'
+            $clock: '@clock'
+            $secret: '%wsc_sulu_sylius_headless.handover.shared_secret%'
+            $path: '%wsc_sulu_sylius_headless.handover.path%'
+            $timeout: '%wsc_sulu_sylius_headless.handover.timeout%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Cart\CartRepository:
+        arguments:
+            $client: '@WSC\SuluSyliusHeadlessBundle\Client\SyliusApiClient'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Warenkorbseite und ihre Aktionen (#26). Reiner Zeichenkettenvergleich wie die
+    # Suche, gleiche Priorität: eine redaktionelle Seite unter derselben Adresse gewinnt.
+    WSC\SuluSyliusHeadlessBundle\Routing\CartRouteLoader:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $config: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+            $parser: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopPathParser'
+        tags:
+            - { name: 'sulu_route.route_collection_for_request_loader', priority: 10 }
+
+    WSC\SuluSyliusHeadlessBundle\Controller\CartPageController:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $carts: '@WSC\SuluSyliusHeadlessBundle\Cart\CartRepository'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $twig: '@twig'
+            $logger: '@?logger'
+            $handover: '@WSC\SuluSyliusHeadlessBundle\Cart\CheckoutHandover'
+            $deliveryNotice: '@WSC\SuluSyliusHeadlessBundle\Switcher\DeliveryNotice'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Dankesseite nach dem Checkout (#31): liefert die Bestellung einmal und leert den Warenkorb.
+    WSC\SuluSyliusHeadlessBundle\Controller\OrderCompleteController:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $carts: '@WSC\SuluSyliusHeadlessBundle\Cart\CartRepository'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $twig: '@twig'
+            $logger: '@?logger'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Mini-Warenkorb (#27): lesend, ungecacht, legt nie einen Warenkorb an.
+    WSC\SuluSyliusHeadlessBundle\Controller\CartMiniController:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $carts: '@WSC\SuluSyliusHeadlessBundle\Cart\CartRepository'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $twig: '@twig'
+            $logger: '@?logger'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Controller\CartActionController:
+        arguments:
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $carts: '@WSC\SuluSyliusHeadlessBundle\Cart\CartRepository'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopUrlGenerator'
+            $twig: '@twig'
+            $logger: '@?logger'
+            $handover: '@WSC\SuluSyliusHeadlessBundle\Cart\CheckoutHandover'
+            $transition: '@WSC\SuluSyliusHeadlessBundle\Tracking\ShopTransition'
+        tags:
+            - { name: 'controller.service_arguments' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Domain-Gruppen des Switchers (#32): welche Ziele sind von hier aus erreichbar?
+    WSC\SuluSyliusHeadlessBundle\Switcher\DomainGroups:
+        arguments:
+            $groups: '%wsc_sulu_sylius_headless.domain_groups%'
+            $webspaceManager: '@sulu_core.webspace.webspace_manager'
+
+    # Zugang zum Shop eines Switcher-Ziels (#33). Ohne eigene `api_base_url` gilt der Standard-Shop.
+    WSC\SuluSyliusHeadlessBundle\Switcher\TargetShop:
+        arguments:
+            $channels: '@WSC\SuluSyliusHeadlessBundle\Context\ChannelProvider'
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $taxons: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository'
+            $countries: '@WSC\SuluSyliusHeadlessBundle\Catalog\CountryRepository'
+
+    WSC\SuluSyliusHeadlessBundle\Switcher\TargetShopFactory:
+        arguments:
+            $default: '@WSC\SuluSyliusHeadlessBundle\Switcher\TargetShop'
+            $defaultBaseUrl: '%wsc_sulu_sylius_headless.api.base_url%'
+            $httpClient: '@wsc_sulu_sylius_headless.http_client'
+            $catalogCache: '@wsc_sulu_sylius_headless.catalog'
+            $productMapper: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductMapper'
+            $taxonMapper: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonMapper'
+            $timeout: '%wsc_sulu_sylius_headless.api.timeout%'
+            $maxDuration: '%wsc_sulu_sylius_headless.api.max_duration%'
+            $ttl: '%wsc_sulu_sylius_headless.cache.catalog_ttl%'
+            $cacheEnabled: '%wsc_sulu_sylius_headless.cache.enabled%'
+            $logger: '@?logger'
+            $debug: '%wsc_sulu_sylius_headless.api.debug%'
+            $slowCallMs: '%wsc_sulu_sylius_headless.api.slow_call_ms%'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Switcher\TargetResolver:
+        arguments:
+            $shops: '@WSC\SuluSyliusHeadlessBundle\Switcher\TargetShopFactory'
+            $urls: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopAbsoluteUrlResolver'
+            $webspaceManager: '@sulu_core.webspace.webspace_manager'
+            $routes: '@Sulu\Route\Domain\Repository\RouteRepositoryInterface'
+            $channels: '%wsc_sulu_sylius_headless.channels%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Twig\DomainSwitcherExtension:
+        arguments:
+            $requests: '@request_stack'
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $groups: '@WSC\SuluSyliusHeadlessBundle\Switcher\DomainGroups'
+            $resolver: '@WSC\SuluSyliusHeadlessBundle\Switcher\TargetResolver'
+            $requestAnalyzer: '@?Sulu\Component\Webspace\Analyzer\RequestAnalyzerInterface'
+        tags:
+            - { name: 'twig.extension' }
+
+    # Lieferländer-Hinweis am Warenkorb (#34).
+    WSC\SuluSyliusHeadlessBundle\Switcher\DeliveryNotice:
+        arguments:
+            $groups: '@WSC\SuluSyliusHeadlessBundle\Switcher\DomainGroups'
+            $shops: '@WSC\SuluSyliusHeadlessBundle\Switcher\TargetShopFactory'
+            $resolver: '@WSC\SuluSyliusHeadlessBundle\Switcher\TargetResolver'
+            $channels: '%wsc_sulu_sylius_headless.channels%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Anbindung an walkerOS (#68). Nur in eine Richtung und optional: Ohne `wsc_sulubundle_walkeros`
+    # ist `$walker` null und jede Funktion gibt nichts aus.
+    WSC\SuluSyliusHeadlessBundle\Tracking\ShopTracker:
+        arguments:
+            $walker: '@?WSC\SuluWalkerOSBundle\Twig\WalkerOSExtension'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # Kennung und Einwilligung auf dem Weg zur Kasse (#68, #30). Optional wie `ShopTracker`.
+    WSC\SuluSyliusHeadlessBundle\Tracking\ShopTransition:
+        arguments:
+            $handover: '@?WSC\SuluWalkerOSBundle\Service\ShopHandover'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Tracking\ProductCodeResolver:
+        arguments:
+            $catalog: '@WSC\SuluSyliusHeadlessBundle\Cache\CachedCatalogClient'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Twig\TrackingExtension:
+        arguments:
+            $tracker: '@WSC\SuluSyliusHeadlessBundle\Tracking\ShopTracker'
+            $contexts: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $taxons: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository'
+            $productCodes: '@WSC\SuluSyliusHeadlessBundle\Tracking\ProductCodeResolver'
+            $logger: '@?logger'
+        tags:
+            - { name: 'twig.extension' }
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    # "Zuletzt angesehen" (#45, #46): Einstellungen für das Skript und HTML-Fragment mit den Kacheln.
+    WSC\SuluSyliusHeadlessBundle\Twig\RecentlyViewedExtension:
+        arguments:
+            $router: '@router'
+            $requests: '@request_stack'
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $enabled: '%wsc_sulu_sylius_headless.recently_viewed.enabled%'
+            $limit: '%wsc_sulu_sylius_headless.recently_viewed.limit%'
+            $consentCategory: '%wsc_sulu_sylius_headless.recently_viewed.consent_category%'
+        tags:
+            - { name: 'twig.extension' }
+
+    WSC\SuluSyliusHeadlessBundle\Controller\RecentlyViewedController:
+        public: true
+        arguments:
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $routeConfig: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+            $products: '@WSC\SuluSyliusHeadlessBundle\Catalog\ProductRepository'
+            $twig: '@twig'
+            $logger: '@?logger'
+
+    # Widget "aktuelle Bestellungen" (#47): signierter, gecachter Abruf bei Sylius (#17 dort) und HTML-Fragment.
+    WSC\SuluSyliusHeadlessBundle\LiveOrders\RecentOrdersClient:
+        arguments:
+            $httpClient: '@wsc_sulu_sylius_headless.http_client'
+            $api: '@WSC\SuluSyliusHeadlessBundle\Client\SyliusApiClient'
+            $cache: '@cache.app'
+            $clock: '@clock'
+            $secret: '%wsc_sulu_sylius_headless.handover.shared_secret%'
+            $path: '%wsc_sulu_sylius_headless.live_orders.path%'
+            $cacheTtl: '%wsc_sulu_sylius_headless.live_orders.cache_ttl%'
+            $timeout: '%wsc_sulu_sylius_headless.live_orders.timeout%'
+            $logger: '@?logger'
+        tags:
+            - { name: 'monolog.logger', channel: 'wsc_sylius' }
+
+    WSC\SuluSyliusHeadlessBundle\Twig\LiveOrdersExtension:
+        arguments:
+            $router: '@router'
+            $requests: '@request_stack'
+            $requestContext: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRequestContext'
+            $enabled: '%wsc_sulu_sylius_headless.live_orders.enabled%'
+            $layout: '%wsc_sulu_sylius_headless.live_orders.layout%'
+            $corner: '%wsc_sulu_sylius_headless.live_orders.corner%'
+            $displaySeconds: '%wsc_sulu_sylius_headless.live_orders.display_seconds%'
+            $pauseSeconds: '%wsc_sulu_sylius_headless.live_orders.pause_seconds%'
+            $showImage: '%wsc_sulu_sylius_headless.live_orders.show_image%'
+            $excludePaths: '%wsc_sulu_sylius_headless.live_orders.exclude_paths%'
+        tags:
+            - { name: 'twig.extension' }
+
+    WSC\SuluSyliusHeadlessBundle\Controller\LiveOrdersController:
+        public: true
+        arguments:
+            $contextResolver: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
+            $routeConfig: '@WSC\SuluSyliusHeadlessBundle\Routing\ShopRouteConfig'
+            $orders: '@WSC\SuluSyliusHeadlessBundle\LiveOrders\RecentOrdersClient'
+            $twig: '@twig'
+            $demo: '%wsc_sulu_sylius_headless.live_orders.demo%'
+            $cacheTtl: '%wsc_sulu_sylius_headless.live_orders.cache_ttl%'
+            $logger: '@?logger'
+

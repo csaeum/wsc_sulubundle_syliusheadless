@@ -1,0 +1,24 @@
+# Wird im Sulu-Projekt unter config/routes/sulu_admin.yaml mit dem Präfix
+# /admin/api eingehängt — siehe README.md. Nur Lesen: Produkte werden im Shop
+# gepflegt, nicht in Sulu.
+wsc_sylius.get_products:
+    path: /wsc-sylius-products
+    controller: WSC\SuluSyliusHeadlessBundle\Admin\ProductSelectionController::listAction
+    methods: GET
+
+# Die Einzelauswahl lädt das gewählte Produkt über diese Route. Fehlt sie,
+# bleibt die Admin-Oberfläche weiss: Sulu wirft beim Aufbau des Formulars.
+wsc_sylius.get_product:
+    path: /wsc-sylius-products/{id}
+    controller: WSC\SuluSyliusHeadlessBundle\Admin\ProductSelectionController::detailAction
+    methods: GET
+
+wsc_sylius.get_taxons:
+    path: /wsc-sylius-taxons
+    controller: WSC\SuluSyliusHeadlessBundle\Admin\TaxonSelectionController::listAction
+    methods: GET
+
+wsc_sylius.get_taxon:
+    path: /wsc-sylius-taxons/{id}
+    controller: WSC\SuluSyliusHeadlessBundle\Admin\TaxonSelectionController::detailAction
+    methods: GET

@@ -1,0 +1,6 @@
+# Abrufpunkt für "Zuletzt angesehen" (#46). Wird im Sulu-Projekt eingehängt, siehe docs/setup.md.
+# Öffentlich und ohne Anmeldung: Er liefert nur Katalogdaten zu Codes, die der Besucher mitschickt.
+wsc_sylius.recently_viewed:
+    path: /_wsc/recently-viewed
+    controller: WSC\SuluSyliusHeadlessBundle\Controller\RecentlyViewedController
+    methods: GET

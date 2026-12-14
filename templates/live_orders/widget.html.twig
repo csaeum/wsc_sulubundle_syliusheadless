@@ -1,0 +1,39 @@
+{#
+    "Aktuelle Bestellungen" als Widget (#47): ein unaufdringlicher Hinweis auf kürzliche Käufe.
+    Wird vom Blocktemplate eingebunden und lässt sich auch einmal im Layout des Themes verwenden:
+
+        {% include '@WSCSuluSyliusHeadless/live_orders/widget.html.twig' %}
+
+    Überschreiben lassen sich je Einbindung `layout` (toast | persistent), `corner`, `display`, `pause`
+    und `image`; sonst gelten die Werte aus `wsc_sulu_sylius_headless.live_orders`.
+
+    Das HTML ist für alle Besucher gleich: verborgen und ohne Inhalt. Das Skript füllt und zeigt es erst,
+    wenn der Server Einträge liefert — sonst bleibt es unsichtbar. Es ist schliessbar (Schaltfläche oder
+    Esc), bleibt bei Fokus oder Mauszeiger stehen und blendet bei "reduzierte Bewegung" ohne Übergang ein.
+
+    Überschreibbar im Projekt unter templates/bundles/WSCSuluSyliusHeadlessBundle/live_orders/widget.html.twig.
+#}
+{% set wsc_live = wsc_sylius_live_orders_settings() %}
+{% if wsc_live.enabled %}
+    {% set wsc_corner = corner|default(wsc_live.corner) %}
+    {% set wsc_image = image|default(null) is null ? wsc_live.image : (image ? true : false) %}
+    {% set wsc_corners = {
+        'bottom-left': 'bottom-4 left-4',
+        'bottom-right': 'bottom-4 right-4',
+        'top-left': 'top-4 left-4',
+        'top-right': 'top-4 right-4',
+    } %}
+    <aside class="fixed z-40 {{ wsc_corners[wsc_corner]|default('bottom-4 left-4') }} max-w-xs rounded-lg border bg-white p-3 pr-8 shadow-lg transition-opacity motion-reduce:transition-none"
+           data-wsc-live-orders
+           data-layout="{{ layout|default(wsc_live.layout) }}"
+           data-display="{{ display|default(wsc_live.display) }}"
+           data-pause="{{ pause|default(wsc_live.pause) }}"
+           data-image="{{ wsc_image ? '1' : '0' }}"
+           role="status" aria-live="polite" hidden>
+        <div data-wsc-live-orders-body></div>
+        <button type="button" class="absolute right-1 top-1 rounded px-2 text-lg leading-none" data-wsc-live-orders-close
+                aria-label="{{ wsc_live.locale starts with 'de' ? 'Hinweis schliessen' : 'Close notice' }}">&times;</button>
+    </aside>
+
+    {% include '@WSCSuluSyliusHeadless/live_orders/_script.html.twig' with {settings: wsc_live} only %}
+{% endif %}

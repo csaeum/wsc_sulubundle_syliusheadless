@@ -1,0 +1,10 @@
+# Dependabot ist hier nur ein Hinweisgeber: Der Push-Mirror aus Forgejo löscht Branches,
+# die es nur auf GitHub gibt, auch die Branches der Dependabot-Pull-Requests.
+# Verlässlicher Kanal sind die Dependabot alerts (Sicherheitslücken). Updates werden
+# immer in Forgejo umgesetzt.
+version: 2
+updates:
+  - package-ecosystem: "composer"
+    directory: "/"
+    schedule:
+      interval: "weekly"

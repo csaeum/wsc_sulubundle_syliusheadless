@@ -1,0 +1,172 @@
+{#
+    Suchseite.
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/pages/search.html.twig.
+
+    Der Zustand steht vollständig in der Adresse (`?q=…&page=…&cpage=…`), jeder
+    Bedienweg ist ein echtes Formular oder ein echter Verweis. Produkte und
+    Inhalte blättern unabhängig voneinander — deshalb zwei Seitenzahlen.
+#}
+{% extends '@WSCSuluSyliusHeadless/layout.html.twig' %}
+
+{% import _self as ui %}
+
+{% block title %}{{ query.hasTerm ? 'Suche: ' ~ query.term : 'Suche' }}{% endblock %}
+
+{% block head %}
+    {# Eine Trefferliste gehört in keinen Suchmaschinen-Index: Sie ist kein
+       eigener Inhalt, sondern eine Sicht auf vorhandenen. `follow` bleibt,
+       damit die verlinkten Seiten weiterhin gefunden werden. #}
+    <meta name="robots" content="noindex,follow">
+{% endblock %}
+
+{% block content %}
+    <h1 class="text-3xl font-semibold">Suche</h1>
+
+    <div class="mt-6">
+        {% include '@WSCSuluSyliusHeadless/search/form.html.twig'
+            with { term: query.term, action: pageUrl, suggest: suggestUrl } only %}
+    </div>
+
+    {% if unavailable %}
+        {# Ein Ausfall wird als Ausfall gezeigt. „Keine Treffer" wäre hier die
+           eine Auskunft, die niemand überprüfen kann. #}
+        <div class="mt-8 rounded border border-amber-300 bg-amber-50 p-4">
+            <p class="font-semibold">Die Suche steht gerade nicht zur Verfügung.</p>
+            <p class="mt-1">Bitte versuchen Sie es in einigen Minuten erneut. Über die
+                Kategorien finden Sie das Sortiment weiterhin vollständig.</p>
+        </div>
+    {% elseif query.isTooShort %}
+        <p class="mt-8">Bitte geben Sie mindestens {{ minimumTermLength }} Zeichen ein.</p>
+    {% elseif not query.hasTerm %}
+        <p class="mt-8">Geben Sie ein, wonach Sie suchen — Sie finden Produkte und Seiten.</p>
+    {% else %}
+        {# Suchbegriff und Trefferzahl für das `search view`-Ereignis
+           von walkerOS (#68). Sie stehen auch bei null Treffern hier:
+           Eine Suche ohne Ergebnis ist die wertvollste Auskunft, die eine
+           Website über ihr Sortiment bekommt. #}
+        <div id="wsc-sylius-search-results"
+             data-wsc-search-term="{{ query.term }}"
+             data-wsc-search-hits="{{ results.totalHits }}">
+
+            {% if results.isEmpty %}
+                <p class="mt-8">Zu „{{ query.term }}" haben wir nichts gefunden.</p>
+                <p class="mt-2 text-sm text-gray-600">Versuchen Sie einen kürzeren Begriff
+                    oder eine andere Schreibweise.</p>
+            {% else %}
+                {% set products = results.products %}
+                {% set content = results.content %}
+
+                {% if products and not products.isEmpty %}
+                    <section class="mt-10">
+                        <h2 class="text-xl font-semibold">Produkte
+                            <span class="text-sm font-normal text-gray-600">({{ products.totalHits }})</span></h2>
+
+                        <ul class="mt-6 grid grid-cols-2 gap-6 md:grid-cols-4">
+                            {% for hit in products.hits %}
+                                <li class="rounded-lg border p-4">
+                                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                                    <a href="{{ wsc_sylius_search_result_url(hit) }}" class="block">
+                                        {% if hit.imageUrl %}
+                                            <img src="{{ hit.imageUrl }}" alt="{{ hit.title }}"
+                                                 class="mb-3 aspect-square w-full rounded object-cover" loading="lazy">
+                                        {% endif %}
+
+                                        <h3 class="font-semibold">{{ hit.title }}</h3>
+
+                                        {# Kein Preis: Der Index führt keine Preise, und die
+                                           Shop-API kann eine Menge bestimmter Produkte nicht in
+                                           einem Aufruf liefern. Auf der Produktseite steht er
+                                           live und richtig. #}
+                                        {% if hit.teaser %}
+                                            <p class="mt-1 text-sm text-gray-600">{{ hit.teaser|length > 90
+                                                ? hit.teaser|slice(0, 90) ~ '…'
+                                                : hit.teaser }}</p>
+                                        {% endif %}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+
+                        {{ ui.pager(pageUrl, query, products.group, products.pagination, 'Produkte') }}
+                    </section>
+                {% endif %}
+
+                {% if content and not content.isEmpty %}
+                    <section class="mt-12">
+                        <h2 class="text-xl font-semibold">Seiten
+                            <span class="text-sm font-normal text-gray-600">({{ content.totalHits }})</span></h2>
+
+                        <ul class="mt-6 space-y-6">
+                            {% for hit in content.hits %}
+                                <li>
+                                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                                    <a href="{{ wsc_sylius_search_result_url(hit) }}"
+                                       class="text-lg font-semibold underline">{{ hit.title }}</a>
+
+                                    {% if hit.teaser %}
+                                        <p class="mt-1 text-gray-700">{{ hit.teaser }}</p>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+
+                        {{ ui.pager(pageUrl, query, content.group, content.pagination, 'Seiten') }}
+                    </section>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}
+
+{#
+    Seitennavigation einer Gruppe.
+
+    Ein Makro, weil beide Gruppen dieselbe Navigation brauchen, aber jede ihre
+    eigene Seitenzahl führt: `query.withPageFor(group, n)` erzeugt genau den
+    Zustand, den der Verweis herstellen soll — die andere Gruppe bleibt, wo sie
+    ist.
+
+    Die Seitenadresse kommt als `base` herein, statt erneut aufgelöst zu
+    werden: Die Seite kennt sie bereits. Ein Makro sieht die Variablen seines
+    Templates ohnehin nicht.
+#}
+{% macro pager(base, query, group, pagination, label) %}
+    {% if pagination.hasPages %}
+        <nav class="mt-8" aria-label="Seiten der Gruppe {{ label }}">
+            <ul class="flex flex-wrap items-center justify-center gap-2">
+                {% if pagination.hasPrevious %}
+                    <li>
+                        <a rel="prev" class="rounded border px-3 py-1"
+                           {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                           href="{{ wsc_sylius_search_url(query.withPageFor(group, pagination.previousPage), base) }}">Zurück</a>
+                    </li>
+                {% endif %}
+
+                {% for number in pagination.pageNumbers %}
+                    <li>
+                        {% if number is null %}
+                            <span class="px-2" aria-hidden="true">…</span>
+                        {% elseif number == pagination.currentPage %}
+                            <span class="rounded border bg-gray-900 px-3 py-1 text-white"
+                                  aria-current="page">{{ number }}</span>
+                        {% else %}
+                            <a class="rounded border px-3 py-1"
+                               {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                               href="{{ wsc_sylius_search_url(query.withPageFor(group, number), base) }}">{{ number }}</a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+
+                {% if pagination.hasNext %}
+                    <li>
+                        <a rel="next" class="rounded border px-3 py-1"
+                           {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                           href="{{ wsc_sylius_search_url(query.withPageFor(group, pagination.nextPage), base) }}">Weiter</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% endmacro %}

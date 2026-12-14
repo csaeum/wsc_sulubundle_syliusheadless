@@ -1,0 +1,53 @@
+{#
+    Der Mini-Warenkorb für den Kopfbereich (#27).
+
+    Einbinden im Layout des Projekts:
+
+        {% include '@WSCSuluSyliusHeadless/cart/mini.html.twig' %}
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/cart/mini.html.twig; der
+    Inhalt (Anzahl, Summe) liegt getrennt in `_mini_content.html.twig`.
+
+    Wichtig: Dieses HTML ist für **alle Besucher gleich** und darf deshalb aus
+    jedem Zwischenspeicher kommen. Es enthält nie einen Stand des Warenkorbs —
+    nur einen Verweis auf die Warenkorbseite. Anzahl und Summe holt das Skript
+    bei jedem Aufruf frisch vom ungecachten Abruf (#28). Ohne JavaScript bleibt
+    der Verweis, und die Warenkorbseite zeigt alles.
+#}
+<div data-wsc-sylius-mini-cart data-url="{{ wsc_sylius_cart_mini_url() }}">
+    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+    <a href="{{ wsc_sylius_cart_url() }}">Warenkorb</a>
+</div>
+
+<script>
+    (function () {
+        if (window.wscSyliusMiniCartScript) return;
+        window.wscSyliusMiniCartScript = true;
+
+        // Auch nach Aktionen im Warenkorb aufrufbar (siehe cart/_script.html.twig).
+        window.wscSyliusMiniCartRefresh = function () {
+            if (!window.fetch) return;
+
+            document.querySelectorAll('[data-wsc-sylius-mini-cart]').forEach(function (node) {
+                fetch(node.dataset.url, {
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                }).then(function (response) {
+                    return response.ok ? response.json() : null;
+                }).then(function (data) {
+                    // Bei einem Ausfall bleibt der Platzhalter: lieber keine Zahl als eine falsche.
+                    if (data && data.ok && data.html) node.innerHTML = data.html;
+                }).catch(function () {});
+            });
+        };
+
+        window.wscSyliusMiniCartRefresh();
+
+        // Der Zurück-Knopf zeigt eine Seite aus dem Speicher des Browsers: neu abrufen.
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) window.wscSyliusMiniCartRefresh();
+        });
+    })();
+</script>

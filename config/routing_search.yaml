@@ -1,0 +1,8 @@
+# Empfang der Änderungsmeldungen des Shops (#58). Wird im Sulu-Projekt
+# eingehängt, siehe docs/setup.md — bewusst ohne Präfix `/admin`, denn der
+# Sender ist ein Server, kein angemeldeter Benutzer. Abgesichert wird die Route
+# über die Signatur, nicht über die Firewall.
+wsc_sylius.search_webhook_products:
+    path: /_wsc/search/products
+    controller: WSC\SuluSyliusHeadlessBundle\Controller\SearchWebhookController::productsAction
+    methods: POST

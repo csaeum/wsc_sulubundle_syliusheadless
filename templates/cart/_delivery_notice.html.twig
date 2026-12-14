@@ -1,0 +1,34 @@
+{#
+    Lieferländer-Hinweis am Warenkorb (#34).
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/cart/_delivery_notice.html.twig
+    (oder nur den Text darin ändern — die Ausgabe ist bewusst schlicht).
+
+    Variable `notice` (DeliveryNoticeData):
+      current       – DomainEntry des aktuellen Shops
+      ownCountries  – Länder, in die dieser Shop liefert
+      alternatives  – andere Shops der Gruppe; je entry, url und countries
+                      (nur Länder, die dieser Shop NICHT beliefert)
+
+    Der Hinweis erscheint nur, wenn es mindestens eine Alternative mit zusätzlichem
+    Lieferland gibt; der aktuelle Shop steht nie in der Liste der Alternativen.
+#}
+<aside class="mt-8 rounded border border-gray-300 px-4 py-3" aria-labelledby="wsc-delivery-notice-title" data-wsc-sylius-delivery-notice>
+    <h2 id="wsc-delivery-notice-title" class="text-lg font-semibold">Lieferländer</h2>
+    <p class="mt-2">
+        Dieser Shop liefert nach:
+        {% for country in notice.ownCountries %}{{ country.name }}{% if not loop.last %}, {% endif %}{% endfor %}.
+    </p>
+    <p class="mt-2">Sie bestellen aus einem anderen Land? Dann ist vielleicht einer dieser Shops der richtige:</p>
+    <ul class="mt-2 list-disc pl-6">
+        {% for alternative in notice.alternatives %}
+            <li>
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                <a href="{{ alternative.url }}" class="underline">{{ alternative.entry.displayName }}</a>
+                — liefert zusätzlich nach:
+                {% for country in alternative.countries %}{{ country.name }}{% if not loop.last %}, {% endif %}{% endfor %}.
+            </li>
+        {% endfor %}
+    </ul>
+</aside>

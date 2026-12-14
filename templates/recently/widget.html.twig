@@ -1,0 +1,23 @@
+{#
+    "Zuletzt angesehen" als Baustein (#46). Wird vom Blocktemplate eingebunden und lässt sich auch
+    direkt im Theme verwenden:
+
+        {% include '@WSCSuluSyliusHeadless/recently/widget.html.twig' with {headline: 'Zuletzt angesehen', layout: 'slider', limit: 6} %}
+
+    Das HTML ist für alle Besucher gleich und deshalb aus jedem Zwischenspeicher lieferbar: Es ist verborgen
+    und enthält keinen Verlauf. Das Skript füllt und zeigt es erst, wenn es etwas gibt — sonst bleibt es
+    unsichtbar, auch ohne JavaScript. Eine Überschrift ohne Inhalt gibt es nie.
+
+    Überschreibbar im Projekt unter templates/bundles/WSCSuluSyliusHeadlessBundle/recently/widget.html.twig.
+#}
+{% if wsc_sylius_recent_settings().enabled %}
+    <section class="my-12" data-wsc-sylius-recent data-layout="{{ layout|default('slider') }}" data-limit="{{ limit|default(6) }}" hidden>
+        {% if headline|default('') is not empty %}
+            <h2 class="text-2xl font-semibold mb-6">{{ headline }}</h2>
+        {% endif %}
+
+        <div data-wsc-sylius-recent-items></div>
+    </section>
+
+    {% include '@WSCSuluSyliusHeadless/recently/_script.html.twig' %}
+{% endif %}

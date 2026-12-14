@@ -1,0 +1,10 @@
+# Standardmäßig ignorierte Dateien
+/shelf/
+/workspace.xml
+# Editorbasierte HTTP-Client-Anforderungen
+/httpRequests/
+# Standardordner mit Abfragedateien wurde ignoriert
+/queries/
+# Datasource local storage ignored files
+/dataSources/
+/dataSources.local.xml

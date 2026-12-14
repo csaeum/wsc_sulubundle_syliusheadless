@@ -1,0 +1,61 @@
+{
+    "@context": "/api/v2/contexts/Taxon",
+    "@id": "/api/v2/shop/taxons",
+    "@type": "hydra:Collection",
+    "hydra:totalItems": 4,
+    "hydra:member": [
+        {
+            "@id": "/api/v2/shop/taxons/t_shirts",
+            "@type": "Taxon",
+            "images": [],
+            "id": 2,
+            "code": "t_shirts",
+            "children": [
+                "/api/v2/shop/taxons/mens_t_shirts",
+                "/api/v2/shop/taxons/womens_t_shirts"
+            ],
+            "name": "T-shirts",
+            "slug": "t-shirts",
+            "description": "Maxime architecto mollitia laudantium reiciendis cupiditate ducimus fugit. Eligendi possimus distinctio eligendi veritatis rem sit. Ad nemo vitae maxime repudiandae distinctio itaque autem. Vel vel aut ut ut."
+        },
+        {
+            "@id": "/api/v2/shop/taxons/caps",
+            "@type": "Taxon",
+            "images": [],
+            "id": 5,
+            "code": "caps",
+            "children": [
+                "/api/v2/shop/taxons/simple_caps",
+                "/api/v2/shop/taxons/caps_with_pompons"
+            ],
+            "name": "Caps",
+            "slug": "caps",
+            "description": "Vel aut amet excepturi quia quia vel aliquid ut. Sit qui dolor nostrum incidunt blanditiis aliquam debitis. Sint aliquid omnis velit voluptas id et. Soluta quis sunt mollitia."
+        },
+        {
+            "@id": "/api/v2/shop/taxons/dresses",
+            "@type": "Taxon",
+            "images": [],
+            "id": 8,
+            "code": "dresses",
+            "children": [],
+            "name": "et enim provident",
+            "slug": "category/et-enim-provident",
+            "description": "Et fuga sed eos id. Dolorem sequi in doloribus nisi. Ratione pariatur nobis cum. Temporibus dolore laborum vitae et aliquam quia quia."
+        },
+        {
+            "@id": "/api/v2/shop/taxons/jeans",
+            "@type": "Taxon",
+            "images": [],
+            "id": 9,
+            "code": "jeans",
+            "children": [
+                "/api/v2/shop/taxons/mens_jeans",
+                "/api/v2/shop/taxons/womens_jeans"
+            ],
+            "name": "Jeans",
+            "slug": "jeans",
+            "description": "Doloribus sunt optio commodi quasi enim qui. Voluptatem quaerat labore est commodi est. Nemo ut eius atque beatae quia quae optio. Porro incidunt doloremque officia ipsa sed laboriosam iure officia. Aspernatur vel ut facere molestiae aut veniam."
+        }
+    ]
+}

@@ -1,0 +1,62 @@
+{#
+    Produktliste.
+
+    Überschreibbar im Projekt: eine gleichnamige Datei unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/blocks/ gewinnt.
+
+    Ohne Treffer wird nichts ausgegeben — auch keine leere Hülle. Ein Raster
+    ohne Inhalt sieht aus wie ein Fehler, und bei nicht erreichbarem Shop soll
+    die Seite weiterhin ihren übrigen Inhalt zeigen.
+
+    Eine Ausnahme davon ist der **Ausfall** (#20): Dann bleibt die Liste zwar
+    ebenfalls leer, aber stillschweigend wäre sie von „hier ist nichts
+    gepflegt" nicht zu unterscheiden. Ein Satz erklärt die Lücke.
+#}
+{% set products = source == 'manual' ? manual : automatic %}
+
+{% if products is empty and not wsc_sylius_shop_available() %}
+    <section class="my-12">
+        {% if headline %}
+            <h2 class="text-2xl font-semibold mb-6">{{ headline }}</h2>
+        {% endif %}
+
+        <p class="rounded border border-amber-300 bg-amber-50 p-4">
+            Die Produkte lassen sich gerade nicht laden. Bitte versuchen Sie es
+            in einigen Minuten erneut.
+        </p>
+    </section>
+{% elseif products is not empty %}
+    {# Jede Produktliste meldet beim Laden ein `list view`, Name ist die Überschrift des Blocks (#102) #}
+    {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+    <section class="my-12" {{ wsc_sylius_elb_list_view(headline ?: 'Produktliste') }}>
+        {% if headline %}
+            <h2 class="text-2xl font-semibold mb-6">{{ headline }}</h2>
+        {% endif %}
+
+        <ul class="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {% for product in products %}
+                {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+                <li class="border rounded-lg p-4" {{ wsc_sylius_elb_product_click(product, loop.index) }}>
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                    <a href="{{ wsc_sylius_product_url(product) }}" class="block">
+                        {% if product.mainImage %}
+                            <img src="{{ product.mainImage.url }}" alt="{{ product.name }}"
+                                 class="w-full aspect-square object-cover rounded mb-3" loading="lazy">
+                        {% endif %}
+
+                        <h3 class="font-semibold">{{ product.name }}</h3>
+
+                        {% if product.displayPrice %}
+                            <p>{{ product.displayPrice.toDecimal|number_format(2, ',', '.') }}
+                                {{ product.displayPrice.currencyCode }}</p>
+                        {% endif %}
+
+                        {% if not product.isInStock %}
+                            <p class="text-sm text-red-600">nicht verfügbar</p>
+                        {% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

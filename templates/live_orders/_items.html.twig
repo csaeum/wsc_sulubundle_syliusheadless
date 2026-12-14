@@ -1,0 +1,30 @@
+{#
+    Die Einträge des Widgets "aktuelle Bestellungen" (#47) als Fragment, das das Skript übernimmt.
+
+    Die Angaben kommen aus Sylius bereits anonymisiert (Stadt, Produkt, Bild, grober Abstand); hier wird
+    nur Text daraus gebaut, maskiert von Twig. Deutsch bei Sprache de, sonst Englisch.
+
+    Überschreibbar im Projekt unter templates/bundles/WSCSuluSyliusHeadlessBundle/live_orders/_items.html.twig.
+    Das Wurzelelement `data-wsc-live-orders-fragment` und je Eintrag `data-wsc-live-order` müssen bleiben.
+#}
+{% set german = locale starts with 'de' %}
+<div data-wsc-live-orders-fragment>
+    <ul>
+        {% for order in orders %}
+            <li data-wsc-live-order class="flex items-center gap-3">
+                {% if show_image and order.imageUrl %}
+                    <img src="{{ order.imageUrl }}" alt="" width="48" height="48" loading="lazy" class="h-12 w-12 shrink-0 rounded object-cover">
+                {% endif %}
+                <p class="text-sm">
+                    {% if german %}
+                        {% set age = order.ageUnit == 'minutes' ? order.ageValue ~ ' Minuten' : (order.ageUnit == 'hours' ? (order.ageValue == 1 ? '1 Stunde' : order.ageValue ~ ' Stunden') : (order.ageValue == 1 ? '1 Tag' : order.ageValue ~ ' Tagen')) %}
+                        Jemand aus <strong>{{ order.city }}</strong> hat vor etwa {{ age }} <strong>{{ order.product }}</strong> gekauft.
+                    {% else %}
+                        {% set age = order.ageUnit == 'minutes' ? order.ageValue ~ ' minutes' : (order.ageUnit == 'hours' ? (order.ageValue == 1 ? '1 hour' : order.ageValue ~ ' hours') : (order.ageValue == 1 ? '1 day' : order.ageValue ~ ' days')) %}
+                        Someone from <strong>{{ order.city }}</strong> bought <strong>{{ order.product }}</strong> about {{ age }} ago.
+                    {% endif %}
+                </p>
+            </li>
+        {% endfor %}
+    </ul>
+</div>

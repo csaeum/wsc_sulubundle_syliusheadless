@@ -1,0 +1,65 @@
+{#
+    Suchformular.
+
+    Steht bewusst als eigenes Template da: Es gehört nicht nur auf die
+    Suchseite, sondern in den Kopf jeder Seite — ein Theme bindet es mit
+    {% include '@WSCSuluSyliusHeadless/search/form.html.twig' %} ein.
+
+    Ein echtes GET-Formular, kein Skript-Ersatz: Die Ergebnisseite ist damit
+    eine Adresse, die sich teilen und merken lässt. Das Overlay der Sofortsuche
+    (#60) legt sich darüber und spart einen Knopfdruck — es ermöglicht nichts,
+    was ohne Skript unmöglich wäre.
+
+    Bekannte Variablen, alle freiwillig:
+
+    | Name      | Bedeutung                                                  |
+    |-----------|------------------------------------------------------------|
+    | `term`    | Vorbelegung des Feldes                                      |
+    | `action`  | Adresse der Ergebnisseite, falls dem Aufrufer schon bekannt |
+    | `suggest` | Adresse der Sofortsuche; leer schaltet das Overlay ab       |
+    | `id`      | eigene Feld-ID, nötig bei zwei Formularen auf einer Seite   |
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/search/form.html.twig.
+#}
+{% set field = id|default('wsc-sylius-search') %}
+
+{# Die Suchseite kennt ihre Adresse bereits und gibt sie als `action` mit.
+   Überall sonst wird sie aufgelöst — das braucht den Webspace der laufenden
+   Anfrage und ist deshalb der teurere Weg von beiden. `default()` taugt hier
+   nicht: Es wertet auch dann aus, wenn die Variable gesetzt ist. #}
+{% set url = action is defined ? action : wsc_sylius_search_url() %}
+{% set suggestUrl = suggest is defined ? suggest : wsc_sylius_search_suggest_url() %}
+
+<form method="get" action="{{ url }}" role="search"
+      class="relative flex w-full max-w-md items-center gap-2"
+      data-wsc-search
+      {% if suggestUrl %}data-wsc-search-suggest="{{ suggestUrl }}"{% endif %}>
+    <label for="{{ field }}" class="sr-only">Suchbegriff</label>
+
+    {# Der Feldname steht in SearchQuery und wird von dort geholt: Ein zweiter
+       Ort dafür wäre ein Ort, an dem eine Umbenennung übersehen wird. #}
+    <input type="search" id="{{ field }}"
+           name="{{ constant('WSC\\SuluSyliusHeadlessBundle\\Search\\Page\\SearchQuery::TERM_PARAMETER') }}"
+           value="{{ term|default('') }}"
+           placeholder="Suchen" autocomplete="off"
+           class="w-full rounded border px-3 py-2"
+           data-wsc-search-input
+           role="combobox" aria-autocomplete="list" aria-expanded="false"
+           aria-controls="{{ field }}-suggestions">
+
+    <button type="submit" class="rounded border px-4 py-2">Suchen</button>
+
+    {# Wird vom Skript gefüllt. Ohne Skript bleibt es leer und unsichtbar. #}
+    <div id="{{ field }}-suggestions" data-wsc-search-suggestions hidden
+         role="listbox" aria-label="Suchvorschläge"
+         class="absolute left-0 right-0 top-full z-50 mt-1 max-h-96 overflow-y-auto
+                rounded border border-gray-200 bg-white shadow-lg"></div>
+</form>
+
+{# Das Skript kommt einmal je Seite, auch wenn das Formular zweimal
+   eingebunden ist. Die Entscheidung trifft die Extension — Twig kann eine
+   Variable aus einem Include nicht zurückgeben. #}
+{% if suggestUrl and wsc_sylius_search_script_needed() %}
+    {% include '@WSCSuluSyliusHeadless/search/overlay.html.twig' %}
+{% endif %}

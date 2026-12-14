@@ -1,0 +1,142 @@
+<?xml version="1.0" ?>
+<!--
+    Globaler Blocktyp: Aktuelle Bestellungen (#47).
+
+    Speichert nur Einstellungen der Darstellung, keine Bestellungen. Leere Felder übernehmen die Werte
+    aus der Konfiguration `wsc_sulu_sylius_headless.live_orders`. Die Daten kommen anonymisiert aus Sylius.
+-->
+<template xmlns="http://schemas.sulu.io/template/template"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/template-1.0.xsd">
+
+    <key>wsc_sylius_live_orders</key>
+
+    <meta>
+        <title lang="de">Aktuelle Bestellungen</title>
+        <title lang="en">Recent orders</title>
+    </meta>
+
+    <properties>
+        <property name="layout" type="single_select">
+            <meta>
+                <title lang="de">Darstellung</title>
+                <title lang="en">Layout</title>
+            </meta>
+            <params>
+                <param name="default_value" value="default"/>
+                <param name="values" type="collection">
+                    <param name="default">
+                        <meta>
+                            <title lang="de">Standard aus der Konfiguration</title>
+                            <title lang="en">Default from configuration</title>
+                        </meta>
+                    </param>
+                    <param name="toast">
+                        <meta>
+                            <title lang="de">Kurz einblendend</title>
+                            <title lang="en">Brief pop-up</title>
+                        </meta>
+                    </param>
+                    <param name="persistent">
+                        <meta>
+                            <title lang="de">Dauerhaft, wechselnder Inhalt</title>
+                            <title lang="en">Persistent, changing content</title>
+                        </meta>
+                    </param>
+                </param>
+            </params>
+        </property>
+        <property name="corner" type="single_select">
+            <meta>
+                <title lang="de">Ecke</title>
+                <title lang="en">Corner</title>
+            </meta>
+            <params>
+                <param name="default_value" value="default"/>
+                <param name="values" type="collection">
+                    <param name="default">
+                        <meta>
+                            <title lang="de">Standard aus der Konfiguration</title>
+                            <title lang="en">Default from configuration</title>
+                        </meta>
+                    </param>
+                    <param name="bottom-left">
+                        <meta>
+                            <title lang="de">Unten links</title>
+                            <title lang="en">Bottom left</title>
+                        </meta>
+                    </param>
+                    <param name="bottom-right">
+                        <meta>
+                            <title lang="de">Unten rechts</title>
+                            <title lang="en">Bottom right</title>
+                        </meta>
+                    </param>
+                    <param name="top-left">
+                        <meta>
+                            <title lang="de">Oben links</title>
+                            <title lang="en">Top left</title>
+                        </meta>
+                    </param>
+                    <param name="top-right">
+                        <meta>
+                            <title lang="de">Oben rechts</title>
+                            <title lang="en">Top right</title>
+                        </meta>
+                    </param>
+                </param>
+            </params>
+        </property>
+        <property name="display" type="number">
+            <meta>
+                <title lang="de">Anzeigedauer in Sekunden</title>
+                <title lang="en">Display time in seconds</title>
+            </meta>
+            <params>
+                <param name="min" value="2"/>
+                <param name="max" value="60"/>
+                <param name="step" value="1"/>
+            </params>
+        </property>
+        <property name="pause" type="number">
+            <meta>
+                <title lang="de">Pause in Sekunden</title>
+                <title lang="en">Pause in seconds</title>
+            </meta>
+            <params>
+                <param name="min" value="0"/>
+                <param name="max" value="300"/>
+                <param name="step" value="1"/>
+            </params>
+        </property>
+        <property name="image" type="single_select">
+            <meta>
+                <title lang="de">Produktbild</title>
+                <title lang="en">Product image</title>
+            </meta>
+            <params>
+                <param name="default_value" value="default"/>
+                <param name="values" type="collection">
+                    <param name="default">
+                        <meta>
+                            <title lang="de">Standard aus der Konfiguration</title>
+                            <title lang="en">Default from configuration</title>
+                        </meta>
+                    </param>
+                    <param name="yes">
+                        <meta>
+                            <title lang="de">Zeigen</title>
+                            <title lang="en">Show</title>
+                        </meta>
+                    </param>
+                    <param name="no">
+                        <meta>
+                            <title lang="de">Nicht zeigen</title>
+                            <title lang="en">Hide</title>
+                        </meta>
+                    </param>
+                </param>
+            </params>
+        </property>
+    </properties>
+</template>

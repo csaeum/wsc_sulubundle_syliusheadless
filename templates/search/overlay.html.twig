@@ -1,0 +1,286 @@
+{#
+    Das Skript der Sofortsuche (#60).
+
+    Eigenes Template, weil das Formular zweimal auf einer Seite stehen darf —
+    im Kopf und im Inhalt —, das Skript aber nur einmal arbeiten soll. Es
+    verhindert das selbst über einen Merker am `window` und arbeitet
+    **delegiert**: Ein Satz Ereignisse am Dokument bedient jedes Formular, auch
+    eines, das später nachgeladen wird.
+
+    Kein Framework, kein Build-Schritt. Ein Sulu-Bundle soll sich einbinden
+    lassen, ohne dass jemand eine Werkzeugkette dafür aufsetzt.
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/search/overlay.html.twig.
+#}
+<script>
+(function () {
+    'use strict';
+
+    // Zweimal eingebunden, einmal aktiv.
+    if (window.wscSyliusSearchOverlay) {
+        return;
+    }
+    window.wscSyliusSearchOverlay = true;
+
+    // Wartezeit nach dem letzten Anschlag. Ohne sie erzeugte jedes Zeichen
+    // eine Abfrage an den Suchindex.
+    var DEBOUNCE_MS = 250;
+
+    // Dieselbe Grenze wie serverseitig in SearchQuery.
+    var MINIMUM_TERM_LENGTH = 2;
+
+    var timer = null;
+    var pending = null;
+    var active = null;
+
+    function overlayOf(form) {
+        return form.querySelector('[data-wsc-search-suggestions]');
+    }
+
+    function inputOf(form) {
+        return form.querySelector('[data-wsc-search-input]');
+    }
+
+    function close(form) {
+        var overlay = overlayOf(form);
+        var input = inputOf(form);
+
+        if (overlay) {
+            overlay.hidden = true;
+            overlay.textContent = '';
+        }
+
+        if (input) {
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+        }
+
+        active = null;
+    }
+
+    function options(form) {
+        var overlay = overlayOf(form);
+
+        return overlay ? Array.prototype.slice.call(overlay.querySelectorAll('[role="option"]')) : [];
+    }
+
+    function highlight(form, index) {
+        var entries = options(form);
+        var input = inputOf(form);
+
+        entries.forEach(function (entry, position) {
+            var chosen = position === index;
+            entry.setAttribute('aria-selected', chosen ? 'true' : 'false');
+            entry.classList.toggle('bg-gray-100', chosen);
+        });
+
+        active = index >= 0 && index < entries.length ? index : null;
+
+        if (null === active) {
+            input.removeAttribute('aria-activedescendant');
+            return;
+        }
+
+        input.setAttribute('aria-activedescendant', entries[active].id);
+        entries[active].scrollIntoView({ block: 'nearest' });
+    }
+
+    // Adressen kommen fertig vom eigenen Server. Die Prüfung kostet nichts und
+    // schliesst aus, dass ein fremdes Ziel im Overlay landet.
+    function safeUrl(value) {
+        return typeof value === 'string' && value.charAt(0) === '/' ? value : null;
+    }
+
+    function entry(hit, id) {
+        var link = document.createElement('a');
+        link.id = id;
+        link.setAttribute('role', 'option');
+        link.setAttribute('aria-selected', 'false');
+        link.className = 'flex items-center gap-3 px-3 py-2 hover:bg-gray-100';
+        link.href = safeUrl(hit.url) || '#';
+
+        if (hit.imageUrl) {
+            var image = document.createElement('img');
+            image.src = hit.imageUrl;
+            image.alt = '';
+            image.loading = 'lazy';
+            image.className = 'h-10 w-10 flex-none rounded object-cover';
+            link.appendChild(image);
+        }
+
+        var text = document.createElement('span');
+        text.className = 'min-w-0';
+
+        var title = document.createElement('span');
+        title.className = 'block truncate font-medium';
+        // textContent, nie innerHTML: Was im Index steht, ist Text und wird
+        // als Text ausgegeben.
+        title.textContent = hit.title || '';
+        text.appendChild(title);
+
+        if (hit.teaser) {
+            var teaser = document.createElement('span');
+            teaser.className = 'block truncate text-sm text-gray-600';
+            teaser.textContent = hit.teaser;
+            text.appendChild(teaser);
+        }
+
+        link.appendChild(text);
+
+        return link;
+    }
+
+    function render(form, data) {
+        var overlay = overlayOf(form);
+        var input = inputOf(form);
+
+        if (!overlay || !input) {
+            return;
+        }
+
+        overlay.textContent = '';
+        active = null;
+
+        var groups = Array.isArray(data.groups) ? data.groups : [];
+
+        if (0 === groups.length) {
+            close(form);
+            return;
+        }
+
+        var counter = 0;
+
+        groups.forEach(function (group) {
+            var heading = document.createElement('p');
+            heading.className = 'border-t border-gray-100 bg-gray-50 px-3 py-1 text-xs font-semibold '
+                + 'uppercase tracking-wide text-gray-500 first:border-t-0';
+            heading.textContent = (group.label || '') + ' (' + (group.total || 0) + ')';
+            overlay.appendChild(heading);
+
+            (group.hits || []).forEach(function (hit) {
+                overlay.appendChild(entry(hit, input.id + '-option-' + counter));
+                counter += 1;
+            });
+        });
+
+        var all = safeUrl(data.url);
+
+        if (all && data.total) {
+            var more = document.createElement('a');
+            more.href = all;
+            more.className = 'block border-t border-gray-100 px-3 py-2 text-sm font-medium underline';
+            more.textContent = 'Alle ' + data.total + ' Ergebnisse anzeigen';
+            overlay.appendChild(more);
+        }
+
+        overlay.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+    }
+
+    function request(form, term) {
+        var endpoint = form.getAttribute('data-wsc-search-suggest');
+
+        if (!endpoint) {
+            return;
+        }
+
+        // Eine überholte Anfrage interessiert niemanden mehr — und ihre
+        // Antwort dürfte die neuere nicht überschreiben.
+        if (pending) {
+            pending.abort();
+        }
+
+        pending = new AbortController();
+
+        window.fetch(endpoint + '?q=' + encodeURIComponent(term), {
+            signal: pending.signal,
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin'
+        }).then(function (response) {
+            return response.ok ? response.json() : null;
+        }).then(function (data) {
+            if (data) {
+                render(form, data);
+            } else {
+                // Störung des Index: Das Formular bleibt bedienbar, das
+                // Overlay erscheint einfach nicht.
+                close(form);
+            }
+        }).catch(function () {
+            close(form);
+        });
+    }
+
+    document.addEventListener('input', function (event) {
+        var input = event.target.closest ? event.target.closest('[data-wsc-search-input]') : null;
+
+        if (!input) {
+            return;
+        }
+
+        var form = input.closest('[data-wsc-search]');
+        var term = input.value.trim();
+
+        window.clearTimeout(timer);
+
+        if (term.length < MINIMUM_TERM_LENGTH) {
+            close(form);
+            return;
+        }
+
+        timer = window.setTimeout(function () {
+            request(form, term);
+        }, DEBOUNCE_MS);
+    });
+
+    document.addEventListener('keydown', function (event) {
+        var input = event.target.closest ? event.target.closest('[data-wsc-search-input]') : null;
+
+        if (!input) {
+            return;
+        }
+
+        var form = input.closest('[data-wsc-search]');
+        var entries = options(form);
+
+        if ('Escape' === event.key) {
+            close(form);
+            return;
+        }
+
+        if (0 === entries.length) {
+            return;
+        }
+
+        if ('ArrowDown' === event.key) {
+            event.preventDefault();
+            highlight(form, null === active ? 0 : (active + 1) % entries.length);
+            return;
+        }
+
+        if ('ArrowUp' === event.key) {
+            event.preventDefault();
+            highlight(form, null === active ? entries.length - 1 : (active - 1 + entries.length) % entries.length);
+            return;
+        }
+
+        // Enter ohne Markierung schickt das Formular ab — die Ergebnisseite
+        // bleibt der Standardweg.
+        if ('Enter' === event.key && null !== active) {
+            event.preventDefault();
+            entries[active].click();
+        }
+    });
+
+    document.addEventListener('click', function (event) {
+        var form = event.target.closest ? event.target.closest('[data-wsc-search]') : null;
+
+        document.querySelectorAll('[data-wsc-search]').forEach(function (candidate) {
+            if (candidate !== form) {
+                close(candidate);
+            }
+        });
+    });
+})();
+</script>

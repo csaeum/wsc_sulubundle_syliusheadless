@@ -1,0 +1,50 @@
+{
+    "@context": "/api/v2/contexts/Product",
+    "@id": "/api/v2/shop/products/Adventurous_Aurora_Cap",
+    "@type": "Product",
+    "productTaxons": [
+        "/api/v2/shop/product-taxons/73",
+        "/api/v2/shop/product-taxons/74"
+    ],
+    "mainTaxon": "/api/v2/shop/taxons/caps_with_pompons",
+    "averageRating": 1,
+    "images": [
+        {
+            "@id": "/api/v2/shop/products/Adventurous_Aurora_Cap/images/97",
+            "@type": "ProductImage",
+            "id": 97,
+            "type": "main",
+            "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/b7/d4/54ccfcdd8a17928d74900d2c061c.webp"
+        }
+    ],
+    "id": 37,
+    "code": "Adventurous_Aurora_Cap",
+    "variants": [
+        "/api/v2/shop/product-variants/Adventurous_Aurora_Cap-variant-0"
+    ],
+    "options": [],
+    "associations": [],
+    "createdAt": "2026-09-15 08:13:23",
+    "updatedAt": "2026-09-15 11:46:28",
+    "shortDescription": "Quisquam ut nihil id et perferendis eligendi. Iste ea sunt ut dolores voluptatem. Omnis omnis temporibus voluptates est et minima facilis. Quidem quisquam et et aut.",
+    "reviews": [
+        {
+            "@type": "ProductReview",
+            "@id": "/api/v2/shop/product-reviews/12"
+        }
+    ],
+    "name": "Adventurous Aurora Cap",
+    "description": "Iure qui soluta quo nobis assumenda aut. Non dolor qui repudiandae. Modi sed aut culpa eum qui.\n\nVeritatis odit molestias et. Ipsam error et fugiat ipsam sapiente necessitatibus. Voluptatem omnis maiores aut consequatur. Mollitia veniam fugiat in.\n\nA ipsa illo consectetur itaque et harum. Neque omnis libero quam voluptatibus est. Voluptas non unde occaecati eligendi. Consequuntur consequuntur eveniet ea soluta.",
+    "slug": "adventurous-aurora-cap",
+    "defaultVariant": "/api/v2/shop/product-variants/Adventurous_Aurora_Cap-variant-0",
+    "defaultVariantData": {
+        "@context": "/api/v2/contexts/ProductVariant",
+        "@id": "/api/v2/shop/product-variants/Adventurous_Aurora_Cap-variant-0",
+        "@type": "ProductVariant",
+        "name": "",
+        "inStock": true,
+        "price": 6445,
+        "originalPrice": 6445,
+        "lowestPriceBeforeDiscount": null
+    }
+}

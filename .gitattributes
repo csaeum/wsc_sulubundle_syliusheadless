@@ -1,0 +1,23 @@
+# Zeilenenden normalisieren
+* text=auto eol=lf
+
+# Inhalt des Release-Pakets: alles, was nicht zur Laufzeit gebraucht wird, fliegt raus.
+# Steuert direkt das `git archive` des Release-Jobs (siehe CICD-Actions.md).
+/tests                  export-ignore
+/docs                   export-ignore
+/.forgejo               export-ignore
+/.idea                  export-ignore
+/.gitignore             export-ignore
+/.gitattributes         export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/phpstan.neon           export-ignore
+/phpunit.xml            export-ignore
+/AGENTS.md              export-ignore
+/CLAUDE.md              export-ignore
+/CICD-Actions.md        export-ignore
+/Projekt.md             export-ignore
+/STATUS.md              export-ignore
+/tools/ export-ignore
+/.github                export-ignore
+/.gitleaksignore        export-ignore
+/.trivyignore           export-ignore

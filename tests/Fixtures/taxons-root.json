@@ -1,0 +1,61 @@
+{
+    "@context": "/api/v2/contexts/Taxon",
+    "@id": "/api/v2/shop/taxons",
+    "@type": "hydra:Collection",
+    "hydra:totalItems": 4,
+    "hydra:member": [
+        {
+            "@id": "/api/v2/shop/taxons/t_shirts",
+            "@type": "Taxon",
+            "images": [],
+            "id": 2,
+            "code": "t_shirts",
+            "children": [
+                "/api/v2/shop/taxons/mens_t_shirts",
+                "/api/v2/shop/taxons/womens_t_shirts"
+            ],
+            "name": "T-shirts",
+            "slug": "category/t-shirts",
+            "description": "Eum soluta illum vel aut. In mollitia quod minus dignissimos. Harum beatae ut soluta laborum excepturi est. Voluptas consequatur dolorem dolorem ut in."
+        },
+        {
+            "@id": "/api/v2/shop/taxons/caps",
+            "@type": "Taxon",
+            "images": [],
+            "id": 5,
+            "code": "caps",
+            "children": [
+                "/api/v2/shop/taxons/simple_caps",
+                "/api/v2/shop/taxons/caps_with_pompons"
+            ],
+            "name": "Caps",
+            "slug": "category/caps",
+            "description": "Ducimus enim asperiores ut omnis dolorem. Repellendus et nihil reprehenderit et sint repellendus. Consequatur nihil et animi sunt quae fuga. Nostrum enim harum repellat."
+        },
+        {
+            "@id": "/api/v2/shop/taxons/dresses",
+            "@type": "Taxon",
+            "images": [],
+            "id": 8,
+            "code": "dresses",
+            "children": [],
+            "name": "Dresses",
+            "slug": "category/dresses",
+            "description": "Odit quae maxime fuga labore. Iusto earum necessitatibus accusantium dolorem alias facilis. Eius eum dolorem eum sunt."
+        },
+        {
+            "@id": "/api/v2/shop/taxons/jeans",
+            "@type": "Taxon",
+            "images": [],
+            "id": 9,
+            "code": "jeans",
+            "children": [
+                "/api/v2/shop/taxons/mens_jeans",
+                "/api/v2/shop/taxons/womens_jeans"
+            ],
+            "name": "Jeans",
+            "slug": "category/jeans",
+            "description": "Pariatur tempora optio nesciunt tempora alias. Itaque tempore suscipit quasi ipsum ut commodi. Occaecati aperiam hic repellat quibusdam magnam omnis voluptatum."
+        }
+    ]
+}

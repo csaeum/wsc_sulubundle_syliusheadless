@@ -1,0 +1,12 @@
+{
+    "@context": "/api/v2/contexts/Taxon",
+    "@id": "/api/v2/shop/taxons/mens_t_shirts",
+    "@type": "Taxon",
+    "images": [],
+    "id": 3,
+    "code": "mens_t_shirts",
+    "children": [],
+    "name": "Men",
+    "slug": "t-shirts/men",
+    "description": "Ut non voluptatem dolor consequuntur porro dolores quidem. Et architecto quisquam tenetur aut quos. Et natus omnis aut doloremque. Cum ab reprehenderit sed incidunt dolor soluta placeat."
+}

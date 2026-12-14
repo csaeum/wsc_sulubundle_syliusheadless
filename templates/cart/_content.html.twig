@@ -1,0 +1,113 @@
+{#
+    Der Inhalt des Warenkorbs — als eigene Datei, weil ihn zwei Wege ausgeben:
+    die Seite selbst und, mit JavaScript, die Antwort einer Aktion (#26).
+    So gibt es genau eine Darstellung, die ohne und mit Skript gleich aussieht.
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/cart/_content.html.twig.
+#}
+{% if cart is null or cart.isEmpty %}
+    <p class="mt-8" data-wsc-sylius-cart-empty>Ihr Warenkorb ist leer.</p>
+{% else %}
+    <ul class="mt-8 divide-y" data-wsc-sylius-cart-items>
+        {% for item in cart.items %}
+            <li class="flex flex-wrap items-center justify-between gap-4 py-4" data-wsc-sylius-cart-item="{{ item.id }}">
+                <div>
+                    <p class="font-medium">{{ item.productName }}</p>
+                    {% if item.variantName and item.variantName != item.productName %}
+                        <p class="text-sm text-gray-600">{{ item.variantName }}</p>
+                    {% endif %}
+                    <p class="text-sm">
+                        {{ item.unitPrice.toDecimal|number_format(2, ',', '.') }} {{ item.unitPrice.currencyCode }}
+                        {% if item.isReduced %}
+                            <span class="text-gray-500 line-through">{{ item.originalUnitPrice.toDecimal|number_format(2, ',', '.') }}</span>
+                        {% endif %}
+                        {% if item.hasTaxOnTop %}
+                            {# Der Shop schlägt bei diesem Artikel die Steuer auf den Einzelpreis auf (#75). #}
+                            <span class="text-gray-600" data-wsc-sylius-cart-item-net>zzgl. MwSt.</span>
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    {# Mengenfeld und Knopf bilden ein echtes Formular: ohne JavaScript ein Seitenaufbau, mit JavaScript ohne. #}
+                    <form method="post" action="{{ updateUrl }}" data-wsc-sylius-cart-form class="flex items-center gap-2">
+                        <input type="hidden" name="item" value="{{ item.id }}">
+                        <label class="sr-only" for="wsc-qty-{{ item.id }}">Menge</label>
+                        <input type="number" id="wsc-qty-{{ item.id }}" name="quantity" value="{{ item.quantity }}"
+                               min="0" max="9999" inputmode="numeric" class="w-20 rounded border px-2 py-1">
+                        <button type="submit" class="rounded border px-3 py-1">Menge ändern</button>
+                    </form>
+
+                    {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+                    <form method="post" action="{{ removeUrl }}" data-wsc-sylius-cart-form {{ wsc_sylius_elb_cart_remove(item) }}>
+                        <input type="hidden" name="item" value="{{ item.id }}">
+                        <button type="submit" class="rounded border px-3 py-1">Entfernen</button>
+                    </form>
+                </div>
+
+                <p class="w-full text-right font-medium sm:w-auto">
+                    {{ item.total.toDecimal|number_format(2, ',', '.') }} {{ item.total.currencyCode }}
+                </p>
+            </li>
+        {% endfor %}
+    </ul>
+
+    {# Gutschein (#29). Die Formulare laufen über dasselbe Skript wie die übrigen Aktionen. #}
+    <div class="mt-6" data-wsc-sylius-cart-coupon>
+        {% if cart.hasCoupon %}
+            <form method="post" action="{{ wsc_sylius_cart_action_url('coupon-remove') }}" data-wsc-sylius-cart-form
+                  class="flex flex-wrap items-center justify-end gap-3">
+                <p>Gutschein <strong data-wsc-sylius-cart-coupon-code>{{ cart.couponCode }}</strong></p>
+                <button type="submit" class="rounded border px-3 py-1">Gutschein entfernen</button>
+            </form>
+            {% if not cart.couponIsEffective %}
+                {# Der Shop behält den Code, rechnet aber keinen Rabatt mehr, sobald die Bedingung nicht mehr stimmt. #}
+                <p class="mt-2 text-right text-sm text-gray-600" role="status" data-wsc-sylius-cart-coupon-inactive>
+                    Der Gutschein ist eingetragen, wirkt aber gerade nicht — seine Bedingung
+                    (zum Beispiel eine Mindestmenge) ist für diesen Warenkorb nicht erfüllt.
+                </p>
+            {% endif %}
+        {% else %}
+            <form method="post" action="{{ wsc_sylius_cart_action_url('coupon') }}" data-wsc-sylius-cart-form
+                  class="flex flex-wrap items-center justify-end gap-2">
+                <label for="wsc-coupon-code">Gutscheincode</label>
+                <input type="text" id="wsc-coupon-code" name="code" maxlength="100" autocomplete="off"
+                       class="rounded border px-2 py-1">
+                <button type="submit" class="rounded border px-3 py-1">Einlösen</button>
+            </form>
+        {% endif %}
+    </div>
+
+    {# Die Zwischensumme enthält einen wirksamen Rabatt bereits: Der Shop liefert `itemsTotal` reduziert. #}
+    <p class="mt-6 text-right text-xl" data-wsc-sylius-cart-total>
+        Zwischensumme: {{ cart.itemsTotal.toDecimal|number_format(2, ',', '.') }} {{ cart.itemsTotal.currencyCode }}
+    </p>
+    {% if cart.couponIsEffective %}
+        {# Den Betrag nennt nur, wer ihn sicher kennt: ohne aufgeschlagene Steuer ist er der Rabatt des Shops (#75). #}
+        <p class="mt-1 text-right text-sm text-green-800" data-wsc-sylius-cart-discount>
+            Gutschein eingerechnet{% if cart.savings %}: Sie sparen {{ cart.savings.toDecimal|number_format(2, ',', '.') }} {{ cart.savings.currencyCode }}{% endif %}.
+        </p>
+    {% endif %}
+    {% if cart.hasTaxOnTop %}
+        {# Die Summe enthält die aufgeschlagene Steuer; die Einzelpreise der markierten Artikel nicht (#75). #}
+        <p class="mt-1 text-right text-sm text-gray-600" data-wsc-sylius-cart-tax>
+            Darin enthalten: {{ cart.taxExcludedTotal.toDecimal|number_format(2, ',', '.') }} {{ cart.taxExcludedTotal.currencyCode }}
+            MwSt., die bei Artikeln mit „zzgl. MwSt.“ auf den Einzelpreis aufgeschlagen wurde.
+        </p>
+    {% endif %}
+    <p class="mt-1 text-right text-sm text-gray-600">Versand und Steuern werden an der Kasse berechnet.</p>
+
+    <div class="mt-6 text-right" data-wsc-sylius-cart-checkout>
+        {% if checkoutUrl|default(null) %}
+            {# Ein gewöhnliches Formular ohne data-wsc-sylius-cart-form: Der Browser folgt der Weiterleitung zu Sylius selbst. #}
+            {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+            <form method="post" action="{{ checkoutUrl }}" {{ wsc_sylius_elb_checkout(cart) }}>
+                <button type="submit" class="inline-block rounded border px-5 py-2 font-medium">Weiter zur Kasse</button>
+            </form>
+        {% else %}
+            {# Die Übergabe ist nicht eingerichtet (kein gemeinsames Geheimnis): sichtbar, aber ohne Ziel. #}
+            <span class="inline-block rounded border px-5 py-2 font-medium text-gray-500" aria-disabled="true">Weiter zur Kasse</span>
+        {% endif %}
+    </div>
+{% endif %}

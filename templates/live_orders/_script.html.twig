@@ -1,0 +1,100 @@
+{#
+    Das Skript für das Widget "aktuelle Bestellungen" (#47). Ein Merker verhindert die doppelte Ausführung.
+
+    Es holt das Fragment vom Server (ohne Cookies), blendet das Widget erst bei Einträgen ein und wechselt
+    sie nach Einstellung. Auf Seiten mit `[data-wsc-no-live-orders]` (Warenkorb, Dankeseite) tut es nichts.
+    Schliesst jemand das Widget, bleibt es für diesen Tab zu (sessionStorage, nur eine Bedienungs-Einstellung;
+    nichts zum Server, kein Tracking). Es liest nie etwas über den Besucher.
+#}
+<script>
+    (function () {
+        if (window.wscSyliusLive) return;
+        window.wscSyliusLive = true;
+
+        {# nosemgrep: generic.html-templates.security.var-in-script-tag.var-in-script-tag — Einstellungen des Bundles (Adresse, Zahlen, Namen), kodiert mit JSON_HEX_TAG/AMP/APOS/QUOT: der Block kann nicht verlassen werden #}
+        var settings = {{ settings|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }};
+        var CLOSED = 'wsc_sylius_live_closed';
+
+        function isClosed() {
+            try { return sessionStorage.getItem(CLOSED) === '1'; } catch (e) { return false; }
+        }
+
+        function rememberClosed() {
+            try { sessionStorage.setItem(CLOSED, '1'); } catch (e) { /* ignore */ }
+        }
+
+        function run(node, items) {
+            var body = node.querySelector('[data-wsc-live-orders-body]');
+            var persistent = node.getAttribute('data-layout') === 'persistent';
+            var display = Math.max(2, parseInt(node.getAttribute('data-display'), 10) || 6) * 1000;
+            var pause = Math.max(0, parseInt(node.getAttribute('data-pause'), 10) || 0) * 1000;
+            var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            var index = 0, timer = null, paused = false, stopped = false;
+
+            function show() {
+                if (stopped) return;
+                body.replaceChildren(document.importNode(items[index], true));
+                index = (index + 1) % items.length;
+                node.hidden = false;
+                if (!reduce) {
+                    node.style.opacity = '0';
+                    window.requestAnimationFrame(function () { node.style.opacity = '1'; });
+                }
+                timer = window.setTimeout(next, display);
+            }
+
+            function next() {
+                if (stopped) return;
+                // Never take the text away while someone reads it or has focus in the widget.
+                if (paused) { timer = window.setTimeout(next, 1000); return; }
+                if (persistent) { show(); return; }
+                node.hidden = true;
+                timer = window.setTimeout(show, Math.max(pause, 500));
+            }
+
+            function close() {
+                stopped = true;
+                window.clearTimeout(timer);
+                node.hidden = true;
+                rememberClosed();
+            }
+
+            node.addEventListener('mouseenter', function () { paused = true; });
+            node.addEventListener('mouseleave', function () { paused = false; });
+            node.addEventListener('focusin', function () { paused = true; });
+            node.addEventListener('focusout', function () { paused = false; });
+            node.addEventListener('keydown', function (event) { if (event.key === 'Escape') close(); });
+            node.querySelector('[data-wsc-live-orders-close]').addEventListener('click', close);
+
+            show();
+        }
+
+        function start() {
+            var node = document.querySelector('[data-wsc-live-orders]');
+
+            if (!node || !settings.endpoint || isClosed() || document.querySelector('[data-wsc-no-live-orders]')) return;
+
+            var url = settings.endpoint + '?webspace=' + encodeURIComponent(settings.webspace)
+                + '&locale=' + encodeURIComponent(settings.locale)
+                + '&image=' + (node.getAttribute('data-image') === '1' ? '1' : '0');
+
+            window.fetch(url, { credentials: 'omit', headers: { Accept: 'text/html' } })
+                .then(function (response) { return response.status === 200 ? response.text() : ''; })
+                .then(function (html) {
+                    // Only the fragment element is taken over; scripts in the answer never run.
+                    var fragment = html ? new DOMParser().parseFromString(html, 'text/html')
+                        .querySelector('[data-wsc-live-orders-fragment]') : null;
+                    var items = fragment ? Array.prototype.slice.call(fragment.querySelectorAll('[data-wsc-live-order]')) : [];
+
+                    if (items.length) run(node, items);
+                })
+                .catch(function () { /* decoration only: stay invisible */ });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', start);
+        } else {
+            start();
+        }
+    })();
+</script>

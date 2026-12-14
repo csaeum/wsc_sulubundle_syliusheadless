@@ -1,0 +1,188 @@
+{#
+    Das Skript für "Zuletzt angesehen" (#45, #46). Wird von der Produktseite und vom Baustein eingebunden;
+    ein Merker verhindert die doppelte Ausführung.
+
+    Was es tut:
+    - Auf einer Produktseite (`[data-wsc-sylius-viewed]`) trägt es den Produktcode vorne in die Liste ein.
+    - Wo ein Baustein steht (`[data-wsc-sylius-recent]`), holt es die Kacheln für die gemerkten Codes
+      vom Server und blendet den Baustein erst dann ein. Ohne Treffer, ohne Skript, ohne Abrufpunkt
+      oder bei Störung bleibt er verborgen — keine leere Überschrift.
+
+    Wo es speichert (Entscheidung und Begründung: docs/architecture.md):
+    - **Mit Einwilligung** (Kategorie aus den Einstellungen, Standard `comfort`) im localStorage: bleibt
+      beim Wiederkommen erhalten.
+    - **Ohne Einwilligung** nur im sessionStorage: gilt für diesen Tab und verschwindet mit ihm.
+    - Die Einwilligung wird nur über `window.wscConsent` **abgefragt**, nie selbst umgesetzt. Fehlt diese
+      Schnittstelle, gilt das wie "keine Einwilligung".
+    - Widerruft jemand, wird der dauerhafte Verlauf gelöscht.
+    Es werden nur Produktcode und Zeitpunkt gespeichert. Kein Cookie, nichts zum Server, kein Kundenbezug.
+#}
+{% set wsc_recent = wsc_sylius_recent_settings() %}
+{% if wsc_recent.enabled %}
+<script>
+    (function () {
+        if (window.wscSyliusRecent) return;
+
+        {# nosemgrep: generic.html-templates.security.var-in-script-tag.var-in-script-tag — Einstellungen des Bundles (Adresse, Zahlen, Kategorie), kodiert mit JSON_HEX_TAG/AMP/APOS/QUOT: der Block kann nicht verlassen werden #}
+        var settings = {{ wsc_recent|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }};
+        var KEY = 'wsc_sylius_recent';
+        var CODE = /^[A-Za-z0-9_.-]{1,100}$/;
+
+        function consented() {
+            return !!(window.wscConsent && window.wscConsent.has && window.wscConsent.has(settings.category));
+        }
+
+        // Hat der Besucher schon eine Entscheidung getroffen (auch eine Ablehnung)?
+        function decided() {
+            return !!(window.wscConsent && window.wscConsent.get && window.wscConsent.get());
+        }
+
+        function area(persistent) {
+            try {
+                return persistent ? window.localStorage : window.sessionStorage;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function read(store) {
+            if (!store) return [];
+            try {
+                var list = JSON.parse(store.getItem(KEY) || '[]');
+                return Array.isArray(list) ? list.filter(function (entry) {
+                    return entry && typeof entry.c === 'string' && CODE.test(entry.c) && typeof entry.t === 'number';
+                }) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function write(store, list) {
+            if (!store) return;
+            try {
+                if (list.length) store.setItem(KEY, JSON.stringify(list));
+                else store.removeItem(KEY);
+            } catch (e) { /* voll oder gesperrt: dann merkt sich der Browser eben nichts */ }
+        }
+
+        function merge(first, second) {
+            var seen = {};
+            return first.concat(second).sort(function (a, b) { return b.t - a.t; }).filter(function (entry) {
+                if (seen[entry.c]) return false;
+                seen[entry.c] = true;
+                return true;
+            }).slice(0, settings.limit);
+        }
+
+        // Der Verlauf, der jetzt gilt: mit Einwilligung der dauerhafte, sonst der des Tabs.
+        function current() {
+            return read(area(consented()));
+        }
+
+        function record(code) {
+            if (!CODE.test(code)) return;
+            var store = area(consented());
+            var list = read(store).filter(function (entry) { return entry.c !== code; });
+            list.unshift({ c: code, t: Date.now() });
+            write(store, list.slice(0, settings.limit));
+        }
+
+        function render() {
+            if (!window.fetch || !settings.endpoint) return;
+
+            var viewed = document.querySelector('[data-wsc-sylius-viewed]');
+            var self = viewed ? viewed.getAttribute('data-wsc-sylius-viewed') : '';
+
+            document.querySelectorAll('[data-wsc-sylius-recent]').forEach(function (node) {
+                var limit = parseInt(node.getAttribute('data-limit'), 10) || settings.limit;
+                var codes = current().map(function (entry) { return entry.c; }).filter(function (code) {
+                    return code !== self;
+                }).slice(0, limit);
+
+                var target = node.querySelector('[data-wsc-sylius-recent-items]');
+                if (!codes.length || !target) {
+                    node.hidden = true;
+                    return;
+                }
+
+                var query = new URLSearchParams({
+                    webspace: settings.webspace,
+                    locale: settings.locale,
+                    layout: node.getAttribute('data-layout') || 'slider',
+                    codes: codes.join(',')
+                });
+
+                fetch(settings.endpoint + '?' + query.toString(), {
+                    headers: { 'Accept': 'text/html' },
+                    credentials: 'omit',
+                    cache: 'no-store'
+                }).then(function (response) {
+                    return response.status === 200 ? response.text() : '';
+                }).then(function (html) {
+                    // Nur das Fragment selbst übernehmen: Rahmen, die ein Server oder eine Entwicklungsleiste
+                    // um HTML-Antworten legt, gehören nicht in die Seite. Skripte aus der Antwort laufen nicht.
+                    var fragment = html ? new DOMParser().parseFromString(html, 'text/html')
+                        .querySelector('[data-wsc-sylius-recent-fragment]') : null;
+
+                    if (!fragment || !fragment.querySelector('li')) {
+                        node.hidden = true;
+                        return;
+                    }
+
+                    target.replaceChildren(document.importNode(fragment, true));
+                    node.hidden = false;
+                }).catch(function () {
+                    node.hidden = true;
+                });
+            });
+        }
+
+        // Einwilligung erteilt: den Verlauf des Tabs in den dauerhaften übernehmen.
+        // Widerrufen: den dauerhaften löschen.
+        var lastConsent = null;
+        function onConsent() {
+            var now = consented();
+            if (now === lastConsent) return;
+            lastConsent = now;
+
+            var session = area(false);
+            var persistent = area(true);
+
+            if (now) {
+                write(persistent, merge(read(persistent), read(session)));
+                write(session, []);
+            } else if (decided()) {
+                // Die Einwilligung ist abgelehnt oder widerrufen: nichts Dauerhaftes bleibt liegen.
+                // Solange noch niemand entschieden hat (Banner nicht geladen), wird nichts gelöscht.
+                write(persistent, []);
+            }
+
+            render();
+        }
+
+        window.wscSyliusRecent = { record: record, render: render, current: current };
+
+        function start() {
+            var viewed = document.querySelector('[data-wsc-sylius-viewed]');
+
+            // Erst abfragen, wenn die Einwilligung gelesen werden kann: Das Consent-Skript ist `defer`
+            // und läuft erst vor DOMContentLoaded. Vorher sähe jede Seite "keine Einwilligung".
+            if (window.wscConsent && window.wscConsent.subscribe) {
+                // Meldet sofort den gespeicherten Stand wiederkehrender Besucher und jede spätere Änderung.
+                window.wscConsent.subscribe(onConsent);
+            }
+            onConsent();
+
+            if (viewed) record(viewed.getAttribute('data-wsc-sylius-viewed'));
+            render();
+        }
+
+        // Auch der Baustein steht oft weiter unten als dieses Skript: Er muss im Dokument sein.
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', start);
+        } else {
+            start();
+        }
+    })();
+</script>
+{% endif %}

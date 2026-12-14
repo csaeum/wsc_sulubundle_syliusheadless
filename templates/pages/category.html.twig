@@ -1,0 +1,217 @@
+{#
+    Kategorieseite.
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/pages/category.html.twig.
+
+    Blättern, Sortieren und Filtern stehen vollständig in der Adresse. Jeder
+    Bedienweg ist deshalb ein echter Verweis oder ein echtes Formular: Ohne
+    JavaScript bleibt alles bedienbar, mit Skript entfällt nur ein Knopfdruck.
+#}
+{% extends '@WSCSuluSyliusHeadless/layout.html.twig' %}
+
+{# Für den <body> des Layouts (walkerOS `pagetype`, #68). #}
+{% set wsc_pagetype = 'category' %}
+
+{% block title %}{{ taxon.name }}{% endblock %}
+
+{% block head %}
+    {% set canonical = app.request.schemeAndHttpHost ~ wsc_sylius_listing_url(pageUrl, listing) %}
+
+    {# Seite 2 ist eigener Inhalt und zeigt auf sich selbst. Ein Canonical auf
+       Seite 1 ist der klassische Fehler, der den halben Katalog unsichtbar
+       macht. Gefiltert oder umsortiert sind es dagegen dieselben Produkte in
+       anderer Anordnung — die Ansicht bleibt benutzbar, gehört aber nicht in
+       den Index (#21). #}
+    <link rel="canonical" href="{{ canonical }}">
+
+    {# Welcher Wert das ist, entscheidet RobotsResolver::forListing() im
+       Controller — immer ausgeschrieben, auch als "index,follow" (#22). #}
+    <meta name="robots" content="{{ robots }}">
+
+    {# Immer die Adresse der unveränderten Kategorie in jeder Sprache (#24) —
+       dasselbe Ziel wie das Canonical oben, nie die aktuelle Filter- oder
+       Sortieransicht: Die ist ohnehin nicht die kanonische Seite. #}
+    {% for alternate in alternates %}
+        <link rel="alternate" hreflang="{{ alternate.locale }}" href="{{ alternate.url }}">
+    {% endfor %}
+
+    {% if pagination.hasPrevious %}
+        <link rel="prev" href="{{ app.request.schemeAndHttpHost }}{{ wsc_sylius_listing_url(pageUrl, listing.withPage(pagination.previousPage)) }}">
+    {% endif %}
+
+    {% if pagination.hasNext %}
+        <link rel="next" href="{{ app.request.schemeAndHttpHost }}{{ wsc_sylius_listing_url(pageUrl, listing.withPage(pagination.nextPage)) }}">
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {# Ein `list view` je Seite — nicht je Produktkasten (#68). #}
+    {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+    <h1 class="text-3xl font-semibold" {{ wsc_sylius_elb_list_view(taxon.name) }}>{{ taxon.name }}</h1>
+
+    {% if taxon.description %}
+        <p class="mt-4">{{ taxon.description }}</p>
+    {% endif %}
+
+    {% if subcategories is not empty %}
+        <nav class="mt-8" aria-label="Unterkategorien">
+            <ul class="flex flex-wrap gap-2">
+                <li>
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                    <a href="{{ wsc_sylius_listing_url(pageUrl, listing.withoutTaxons) }}"
+                       class="inline-block rounded-full border px-4 py-1 text-sm{{ listing.hasTaxons ? '' : ' bg-gray-900 text-white' }}"
+                       {% if not listing.hasTaxons %}aria-current="true"{% endif %}>Alle</a>
+                </li>
+
+                {% for child in subcategories %}
+                    {% set active = listing.hasTaxon(child.code) %}
+                    <li>
+                        {# Umschalter: derselbe Verweis nimmt die Auswahl auch wieder zurück. #}
+                        {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                        <a href="{{ wsc_sylius_listing_url(pageUrl, listing.withTaxonToggled(child.code)) }}"
+                           class="inline-block rounded-full border px-4 py-1 text-sm{{ active ? ' bg-gray-900 text-white' : '' }}"
+                           {% if active %}aria-current="true"{% endif %}>{{ child.name }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <p class="text-sm text-gray-600">
+            {% if variantItems is not null %}
+                {{ total }} {{ 1 == total ? 'Variante' : 'Varianten' }}
+            {% else %}
+                {{ total }} {{ 1 == total ? 'Produkt' : 'Produkte' }}
+            {% endif %}
+        </p>
+
+        {# Ohne Skript führt der Knopf zum selben Ergebnis wie das Umschalten
+           des Auswahlfelds; das Skript unten macht ihn entbehrlich. #}
+        <form method="get" id="wsc-sylius-sort-form" class="flex items-center gap-2">
+            {% for code in listing.taxonCodes %}
+                <input type="hidden" name="taxon[]" value="{{ code }}">
+            {% endfor %}
+
+            <label for="wsc-sylius-sort" class="text-sm">Sortierung</label>
+            <select name="{{ sortParameter }}" id="wsc-sylius-sort" class="rounded border px-2 py-1 text-sm">
+                {% for sort in sorts %}
+                    {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+                    <option value="{{ sort.value }}"{{ sort == listing.sort ? ' selected' : '' }}>{{ sort.label }}</option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" data-wsc-sylius-submit
+                    class="rounded border px-3 py-1 text-sm">Anwenden</button>
+        </form>
+    </div>
+
+    {% if variantItems is not null and variantItems is not empty %}
+        {# Variantenebene (#43): jede Variante eine Kachel, mit eigenem Preis. Der Verweis führt auf
+           die Produktseite mit vorgewählter Variante; deren Canonical zeigt auf den Hauptartikel (#21). #}
+        <ul class="mt-8 grid grid-cols-2 gap-6 md:grid-cols-4">
+            {% for item in variantItems %}
+                {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+                <li class="rounded-lg border p-4" {{ wsc_sylius_elb_product_click(item.product, (pagination.currentPage - 1) * pagination.itemsPerPage + loop.index) }}>
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                    <a href="{{ wsc_sylius_variant_url(item) }}" class="block">
+                        {% if item.mainImage %}
+                            <img src="{{ item.mainImage.url }}" alt="{{ item.title }}"
+                                 class="mb-3 aspect-square w-full rounded object-cover" loading="lazy">
+                        {% endif %}
+
+                        <h2 class="font-semibold">{{ item.title }}</h2>
+
+                        {% if item.price %}
+                            <p>{{ item.price.toDecimal|number_format(2, ',', '.') }}
+                                {{ item.price.currencyCode }}</p>
+                        {% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% elseif products is empty %}
+        <p class="mt-8">In dieser Kategorie gibt es zurzeit nichts zu sehen.</p>
+    {% else %}
+        <ul class="mt-8 grid grid-cols-2 gap-6 md:grid-cols-4">
+            {% for product in products %}
+                {# Position zählt über alle Seiten ab 1. #}
+                {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+                <li class="rounded-lg border p-4" {{ wsc_sylius_elb_product_click(product, (pagination.currentPage - 1) * pagination.itemsPerPage + loop.index) }}>
+                    {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                    <a href="{{ wsc_sylius_product_url(product) }}" class="block">
+                        {% if product.mainImage %}
+                            <img src="{{ product.mainImage.url }}" alt="{{ product.name }}"
+                                 class="mb-3 aspect-square w-full rounded object-cover" loading="lazy">
+                        {% endif %}
+
+                        <h2 class="font-semibold">{{ product.name }}</h2>
+
+                        {% if product.displayPrice %}
+                            <p>{{ product.displayPrice.toDecimal|number_format(2, ',', '.') }}
+                                {{ product.displayPrice.currencyCode }}</p>
+                        {% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if pagination.hasPages %}
+        <nav class="mt-10" aria-label="Seiten">
+            <ul class="flex flex-wrap items-center justify-center gap-2">
+                {% if pagination.hasPrevious %}
+                    <li>
+                        <a rel="prev" class="rounded border px-3 py-1"
+                           {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                           href="{{ wsc_sylius_listing_url(pageUrl, listing.withPage(pagination.previousPage)) }}">Zurück</a>
+                    </li>
+                {% endif %}
+
+                {% for number in pagination.pageNumbers %}
+                    <li>
+                        {% if number is null %}
+                            <span class="px-2" aria-hidden="true">…</span>
+                        {% elseif number == pagination.currentPage %}
+                            <span class="rounded border bg-gray-900 px-3 py-1 text-white"
+                                  aria-current="page">{{ number }}</span>
+                        {% else %}
+                            <a class="rounded border px-3 py-1"
+                               {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                               href="{{ wsc_sylius_listing_url(pageUrl, listing.withPage(number)) }}">{{ number }}</a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+
+                {% if pagination.hasNext %}
+                    <li>
+                        <a rel="next" class="rounded border px-3 py-1"
+                           {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                           href="{{ wsc_sylius_listing_url(pageUrl, listing.withPage(pagination.nextPage)) }}">Weiter</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+
+    <script>
+        (function () {
+            var form = document.getElementById('wsc-sylius-sort-form');
+            if (!form) return;
+
+            var select = document.getElementById('wsc-sylius-sort');
+            var submit = form.querySelector('[data-wsc-sylius-submit]');
+
+            // Der Knopf bleibt im Markup, damit die Seite ohne Skript
+            // vollständig bedienbar ist; hier wird er entbehrlich.
+            if (submit) submit.hidden = true;
+
+            if (select) {
+                select.addEventListener('change', function () {
+                    form.submit();
+                });
+            }
+        })();
+    </script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{#
+    Warenkorbseite (#26).
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/pages/cart.html.twig.
+
+    Ohne JavaScript vollständig bedienbar: Jede Aktion ist ein Formular mit
+    Weiterleitung. Das Skript unten ersetzt nur den Seitenaufbau durch einen
+    Abruf und tauscht den Inhalt aus — es entscheidet nichts.
+#}
+{% extends '@WSCSuluSyliusHeadless/layout.html.twig' %}
+
+{# Für den <body> des Layouts (walkerOS `pagetype`, #68). #}
+{% set wsc_pagetype = 'cart' %}
+
+{% block title %}Warenkorb{% endblock %}
+
+{% block head %}
+    {# Eine persönliche Seite, nie im Index (#22) — und nie im Zwischenspeicher (#28). #}
+    <meta name="robots" content="noindex,nofollow">
+{% endblock %}
+
+{% block content %}
+    {# Marker: das Widget "aktuelle Bestellungen" bleibt hier aus (#47) #}
+    <span hidden data-wsc-no-live-orders></span>
+    <h1 class="text-3xl font-semibold">Warenkorb</h1>
+
+    <div aria-live="polite" data-wsc-sylius-cart-messages>
+        {% for message in messages.success %}
+            <p class="mt-4 rounded border border-green-700 px-4 py-2 text-green-800" role="status">{{ message }}</p>
+        {% endfor %}
+        {% for message in messages.error %}
+            <p class="mt-4 rounded border border-red-600 px-4 py-2 text-red-700" role="alert">{{ message }}</p>
+        {% endfor %}
+    </div>
+
+    {% if unavailable %}
+        <p class="mt-8" role="alert">
+            Der Warenkorb steht gerade nicht zur Verfügung. Ihre Artikel sind nicht verloren —
+            bitte versuchen Sie es gleich noch einmal.
+        </p>
+    {% else %}
+        {# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+        <section data-wsc-sylius-cart {{ wsc_sylius_elb_cart_view(cart) }}>
+            {% include '@WSCSuluSyliusHeadless/cart/_content.html.twig' %}
+        </section>
+
+        {# Lieferländer-Hinweis (#34): nur auf der Seite, nicht im Fragment, das das Skript austauscht;
+           er hängt nicht am Inhalt des Warenkorbs. #}
+        {% if deliveryNotice|default(null) %}
+            {% include '@WSCSuluSyliusHeadless/cart/_delivery_notice.html.twig' with { notice: deliveryNotice } only %}
+        {% endif %}
+    {% endif %}
+
+    {% include '@WSCSuluSyliusHeadless/cart/_script.html.twig' %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{#
+    Anzahl und Summe des Mini-Warenkorbs (#27) — die Antwort des Abrufs, vom
+    Skript in den Platzhalter gesetzt. Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/cart/_mini_content.html.twig.
+#}
+{# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+<a href="{{ cartUrl }}">
+    Warenkorb
+    {% if cart is null or cart.isEmpty %}
+        <span data-wsc-sylius-cart-count>0</span>
+    {% else %}
+        (<span data-wsc-sylius-cart-count>{{ cart.quantityTotal }}</span>)
+        <span>{{ cart.itemsTotal.toDecimal|number_format(2, ',', '.') }} {{ cart.itemsTotal.currencyCode }}</span>
+    {% endif %}
+</a>

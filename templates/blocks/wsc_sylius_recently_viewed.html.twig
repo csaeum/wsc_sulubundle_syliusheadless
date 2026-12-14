@@ -1,0 +1,14 @@
+{#
+    Block "Zuletzt angesehen" (#46).
+
+    Überschreibbar im Projekt: eine gleichnamige Datei unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/blocks/ gewinnt.
+
+    Die Redaktion stellt Überschrift, Anzahl und Darstellung ein; die Produkte kennt nur der Browser des
+    Besuchers (#45). Ohne gemerkte Produkte erscheint nichts — auch keine Überschrift.
+#}
+{% include '@WSCSuluSyliusHeadless/recently/widget.html.twig' with {
+    headline: headline|default(''),
+    layout: layout|default('slider'),
+    limit: limit|default(6),
+} only %}

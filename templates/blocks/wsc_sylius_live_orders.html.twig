@@ -1,0 +1,16 @@
+{#
+    Block "Aktuelle Bestellungen" (#47).
+
+    Überschreibbar im Projekt: eine gleichnamige Datei unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/blocks/ gewinnt.
+
+    Die Redaktion stellt Darstellung, Ecke und Zeiten ein; leere Felder übernehmen die Werte aus der
+    Konfiguration. Die Daten kommen anonymisiert aus Sylius (#17 dort). Ohne Bestellungen erscheint nichts.
+#}
+{% include '@WSCSuluSyliusHeadless/live_orders/widget.html.twig' with {
+    layout: layout|default('default') == 'default' ? null : layout,
+    corner: corner|default('default') == 'default' ? null : corner,
+    display: display|default(null),
+    pause: pause|default(null),
+    image: image|default('default') == 'yes' ? true : (image|default('default') == 'no' ? false : null),
+} %}

@@ -1,0 +1,4 @@
+# Test-Konstante mit Dummy-Wert (a-test-secret-...), kein echtes Geheimnis
+tests/Controller/CartCheckoutTest.php:generic-api-key:45
+# Test-Konstante mit Dummy-Wert (a-test-secret-...) im Test des Widgets (#47), kein echtes Geheimnis
+tests/LiveOrders/LiveOrdersTest.php:generic-api-key:40

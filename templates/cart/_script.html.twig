@@ -1,0 +1,83 @@
+{#
+    Bedienung ohne Neuladen (#26): Formulare mit `data-wsc-sylius-cart-form`
+    werden per Abruf gesendet. Der Server antwortet auf dieselbe Adresse wie
+    beim Formular — das Skript ändert den Weg, nicht die Entscheidung.
+
+    Schutz gegen Mehrfach-Absenden: Solange ein Abruf läuft, ist der Knopf
+    gesperrt und ein zweites Absenden desselben Formulars wird verworfen.
+    Ohne Skript fängt die Weiterleitung (303) das Neuladen ab.
+
+    Das Skript gehört auf jede Seite mit solchen Formularen und ist gegen
+    doppeltes Einbinden geschützt.
+#}
+<script>
+    (function () {
+        if (window.wscSyliusCartScript) return;
+        window.wscSyliusCartScript = true;
+
+        // walkerOS (#68): Hat das Formular ein `data-elb-product` (nur mit walkeros-Bundle), folgt dessen
+        // Menge dem Mengenfeld. Das Skript sendet nichts, es schreibt nur das Attribut um; ohne das
+        // Attribut tut es nichts.
+        document.addEventListener('input', function (event) {
+            var field = event.target;
+            if (!field.matches || !field.matches('input[name="quantity"]')) return;
+            var form = field.form;
+            if (!form || !form.hasAttribute('data-elb-product')) return;
+            var quantity = parseInt(field.value, 10);
+            if (!(quantity > 0)) return;
+            var value = form.getAttribute('data-elb-product') || '';
+            value = /(^|;)quantity:\d+/.test(value)
+                ? value.replace(/(^|;)quantity:\d+/, '$1quantity:' + quantity)
+                : value + (value ? ';' : '') + 'quantity:' + quantity;
+            form.setAttribute('data-elb-product', value);
+        });
+
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!form.matches || !form.matches('[data-wsc-sylius-cart-form]')) return;
+            if (!window.fetch) return;
+
+            event.preventDefault();
+            if (form.dataset.wscBusy === '1') return;
+            form.dataset.wscBusy = '1';
+
+            var buttons = form.querySelectorAll('button[type="submit"]');
+            buttons.forEach(function (button) { button.disabled = true; });
+
+            var section = document.querySelector('[data-wsc-sylius-cart]');
+            var messages = document.querySelector('[data-wsc-sylius-cart-messages]')
+                || form.querySelector('[data-wsc-sylius-cart-messages]');
+            var headers = { 'Accept': 'application/json' };
+            if (section) headers['X-WSC-Fragment'] = 'cart';
+
+            fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: headers,
+                credentials: 'same-origin'
+            }).then(function (response) {
+                return response.json().then(function (data) { return data; });
+            }).then(function (data) {
+                if (section && data.html) section.innerHTML = data.html;
+
+                if (messages) {
+                    var line = document.createElement('p');
+                    line.className = data.ok ? 'mt-4 text-green-800' : 'mt-4 text-red-700';
+                    line.setAttribute('role', data.ok ? 'status' : 'alert');
+                    line.textContent = data.message || '';
+                    messages.replaceChildren(line);
+                }
+
+                // Der Mini-Warenkorb im Kopfbereich holt sich seinen Stand selbst neu (#27).
+                if (window.wscSyliusMiniCartRefresh) window.wscSyliusMiniCartRefresh();
+            }).catch(function () {
+                // Nichts geklärt: Die Seite normal absenden, damit der Besucher eine Antwort bekommt.
+                form.dataset.wscBusy = '0';
+                form.submit();
+            }).finally(function () {
+                form.dataset.wscBusy = '0';
+                buttons.forEach(function (button) { button.disabled = false; });
+            });
+        });
+    })();
+</script>

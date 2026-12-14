@@ -1,0 +1,63 @@
+{
+    "@context": "/api/v2/contexts/Product",
+    "@id": "/api/v2/shop/products/Beach_Bonfire_Beauty",
+    "@type": "Product",
+    "productTaxons": [
+        "/api/v2/shop/product-taxons/90"
+    ],
+    "mainTaxon": "/api/v2/shop/taxons/dresses",
+    "averageRating": 0,
+    "images": [
+        {
+            "@id": "/api/v2/shop/products/Beach_Bonfire_Beauty/images/110",
+            "@type": "ProductImage",
+            "id": 110,
+            "type": "main",
+            "path": "https://sylius-shop.ddev.site/media/cache/resolve/sylius_original/68/58/28316292d4b396af3a9c46cdaed3.webp"
+        }
+    ],
+    "id": 50,
+    "code": "Beach_Bonfire_Beauty",
+    "variants": [
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-0",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-1",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-2",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-3",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-4",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-5",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-6",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-7",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-8",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-9",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-10",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-11",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-12",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-13",
+        "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-14"
+    ],
+    "options": [
+        "/api/v2/shop/product-options/dress_size",
+        "/api/v2/shop/product-options/dress_height"
+    ],
+    "associations": [
+        "/api/v2/shop/product-associations/2"
+    ],
+    "createdAt": "2026-09-10 08:54:13",
+    "updatedAt": "2026-09-15 11:46:28",
+    "shortDescription": "Et tenetur doloribus impedit et. Maxime totam iure explicabo ipsa earum. Illum rem provident recusandae deleniti ab. Aut facere nobis molestiae sed temporibus mollitia molestiae.",
+    "reviews": [],
+    "name": "Beach Bonfire Beauty",
+    "description": "Et laboriosam reprehenderit impedit repudiandae quia itaque. Vero et consectetur velit nihil. Modi qui exercitationem adipisci debitis unde animi et quam.\n\nIusto similique aperiam voluptatibus ipsa iure assumenda iusto. Officiis aperiam quis doloribus debitis nisi. Aut eum illo tempora consequatur molestiae commodi. Nihil suscipit excepturi optio neque perspiciatis.\n\nVoluptatibus natus voluptatem facilis et velit ea. Dicta molestiae aut ducimus ut. Cumque nihil numquam error. Ea nisi tempore voluptas placeat ipsa non.",
+    "slug": "beach-bonfire-beauty",
+    "defaultVariant": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-0",
+    "defaultVariantData": {
+        "@context": "/api/v2/contexts/ProductVariant",
+        "@id": "/api/v2/shop/product-variants/Beach_Bonfire_Beauty-variant-0",
+        "@type": "ProductVariant",
+        "name": "S Petite",
+        "inStock": true,
+        "price": 1254,
+        "originalPrice": 1254,
+        "lowestPriceBeforeDiscount": null
+    }
+}

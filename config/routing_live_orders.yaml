@@ -1,0 +1,6 @@
+# Abrufpunkt für "aktuelle Bestellungen" (#47). Wird im Sulu-Projekt eingehängt, siehe docs/setup.md.
+# Öffentlich: Die Antwort ist für alle gleich und enthält nur schon anonymisierte Angaben.
+wsc_sylius.live_orders:
+    path: /_wsc/live-orders
+    controller: WSC\SuluSyliusHeadlessBundle\Controller\LiveOrdersController
+    methods: GET

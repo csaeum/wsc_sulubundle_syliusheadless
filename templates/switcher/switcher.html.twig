@@ -1,0 +1,37 @@
+{#
+    Auswahl der anderen Länder und Sprachen (#33).
+
+    Überschreibbar im Projekt unter
+    templates/bundles/WSCSuluSyliusHeadlessBundle/switcher/switcher.html.twig.
+
+    Variablen:
+      current  – DomainEntry der laufenden Seite
+      targets  – Liste von SwitchTarget (entry, url, exact)
+
+    Barrierearm gedacht: ein Navigationsbereich mit Beschriftung, echte Links (Tastatur und
+    Screenreader ohne Skript), der Name steht als Text — die Flagge ist nur Zierde. Führt ein
+    Link nur auf die Startseite des Ziels, sagt der Text das, statt die Besucherin zu überraschen.
+#}
+<nav class="wsc-domain-switcher" aria-label="Land und Sprache wählen" data-wsc-sylius-domain-switcher>
+    <p class="wsc-domain-switcher__current">
+        Sie sind hier:
+        {% if current.country %}<span aria-hidden="true">{{ current.country|wsc_sylius_flag }}</span>{% endif %}
+        <span lang="{{ current.locale }}">{{ current.displayName }}</span>
+    </p>
+    <ul class="wsc-domain-switcher__list">
+        {% for target in targets %}
+            <li>
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                <a href="{{ target.url }}"
+                   class="wsc-domain-switcher__link"
+                   hreflang="{{ target.entry.locale }}"
+                   lang="{{ target.entry.locale }}"
+                   rel="alternate">
+                    {% if target.entry.country %}<span aria-hidden="true">{{ target.entry.country|wsc_sylius_flag }}</span>{% endif %}
+                    <span>{{ target.entry.displayName }}</span>
+                    {% if not target.exact %}<span class="wsc-domain-switcher__note">(zur Startseite)</span>{% endif %}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>

@@ -1,0 +1,33 @@
+{#
+    Rahmen der Shop-Seiten.
+
+    Die Nahtstelle zum Projekt-Theme: Eine Datei
+    templates/bundles/WSCSuluSyliusHeadlessBundle/layout.html.twig im Projekt
+    gewinnt gegen diese und erbt dort vom Layout des Themes. Deshalb steht hier
+    nur das Nötigste — genug, damit eine Shop-Seite auch ohne Theme lesbar ist,
+    und wenig genug, dass niemand versucht, es als Gestaltung zu verstehen.
+#}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale|default('en') }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %}</title>
+    {# Für Canonical, rel=prev/next und Robots-Angaben der Shop-Seiten.
+
+       Ersetzt ein Projekt dieses Layout, muss es `{{ block('head') }}` selbst
+       ausgeben — sonst verschwinden diese Angaben stillschweigend. Jede
+       Seitenvorlage des Bundles bringt den Block mit, auch wenn er leer ist:
+       Twig bricht ab, wenn `block()` einen Block nennt, den es nicht gibt. #}
+    {% block head %}{% endblock %}
+</head>
+{# `wsc_pagetype` setzt die Seitenvorlage (product, category, cart); die Funktion gibt ohne
+   walkeros-Bundle nichts aus. Ersetzt ein Projekt dieses Layout, setzt es `wsc_elb_globals`
+   selbst und liest `wsc_pagetype` aus (#68). #}
+{# nosemgrep: generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var — Attribut-Fragment aus fester Auswahl oder aus der TrackingExtension (HTML-sicher, Werte dort maskiert, durch Tests abgedeckt) #}
+<body class="bg-white text-gray-900" {{ wsc_sylius_elb_globals(wsc_pagetype|default(null)) }}>
+    <main class="mx-auto max-w-6xl px-4 py-10">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

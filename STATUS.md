@@ -3,8 +3,21 @@
 Übergabe-Mechanismus nach den Projektregeln: beschreibt **nur den aktuellen Moment**.
 Die Geschichte steckt in Git-Commits und Issue-Kommentaren.
 
-## Aktueller Stand — 2026-12-14
+## Aktueller Stand — 2026-12-20
 
+**Neue Testumgebung (2026-12-20), Entscheidung: Sylius 2.3.x statt 2.2.15, Sulu-Projektvorlage als Standard.** Zwei neue DDEV-Projekte,
+die alten (`sylius-shop`, `sulu-bundles`) bleiben unberührt als Rückfallebene:
+- `sylius-shop-23` (https://sylius-shop-23.ddev.site): Kopie von `sylius-shop` auf Sylius 2.3.5; Datenbank-Kopie mit angepasstem
+  Channel-Hostnamen; Migrationen sind gefahren. Die drei Sylius-Bundles liefen ohne Änderung.
+- `sulu-vorlage-shop` (https://sulu-vorlage-shop.ddev.site): Klon von `csaeum/SuluProjekt_Vorlage` (Sulu 3.0.13, Matomo, walkerOS, Consent,
+  Altcha, Tailwind-Theme) plus `wsc/sulu-sylius-headless-bundle` und `wsc/sulu-shop-demo-theme` per Path-Repository auf Kopien unter
+  `packages/`, OpenSearch als DDEV-Add-on. Name `sulu-vorlage` war bereits für dein Vorlagen-Projekt vergeben.
+- Durchgespielt im Browser: Produktseite, Warenkorb, Übergabe an die Kasse (Sylius 2.3.5), Rücksprung, Suche (OpenSearch, mit Tippfehlern),
+  walkerOS (Einwilligung, `walker.js`, `page view`/`product view`/`product add` im Collector) und die Übergabe mit gemeinsamer Kennung
+  (`elbDeviceId` auf Sulu und Sylius gleich). Rechte und Admin-Tabs für Consent und walkerOS stehen, sechs Cookies sind dem Webspace zugeordnet.
+- **Nicht** geprüft: Kaufabschluss/Dankesseite (Test-Bestellung nur mit Christians Erlaubnis), Sofortsuche im Kopf, Navigation/Startseite (gibt es nicht).
+- **Neue Issues (2026-12-20):** Sylius-Bundle `wsc_syliusbundle_suluintegration` #13 (Token auf `~` → 403) und Sulu-Bundle #9 (403 wie verlorenen
+  Warenkorb behandeln).
 **Umzug (2026-12-14):** Das Repo liegt jetzt auf der neuen Forgejo-Instanz (`Sulu-Bundles/wsc_sulubundle_syliusheadless`) mit frischer
 Historie (kein Tag, keine alten PRs). Push-Mirror nach GitHub läuft, Dependabot alerts sind aktiv. Die Issue-Nummern wurden neu
 vergeben: offen sind #1 (mehrere Channels, alt #48), #2 (Omnibus-Preis, alt #51), #3 (Preisfilter, alt #53), #4 (Unterkategorien im
@@ -19,17 +32,22 @@ und `order complete`, Verlauf mit Einwilligung, Widget `persistent`, Mini-Warenk
 **Beim Neustart zuerst prüfen:**
 1. `git status` und `git log` auf `main`, keine offenen Branches, auch nicht auf dem Server.
 2. Forgejo-MCP verbunden (`/mcp`), letzter CI-Lauf auf `main` grün.
-3. DDEV-Projekte laufen: `sulu-bundles`, `sylius-shop` und `walkeros-local` (lokale walkerOS-Instanz, Container `walkeros-local-walker`,
-   `walkeros-local-walkerOS`, `ddev-walkeros-local-web` nicht anhalten); bei 503 auf Produktseiten ist meist `sylius-shop` gestoppt.
-4. Admin lädt (`https://sulu-bundles.ddev.site/admin/`, nicht weiss).
+3. DDEV-Projekte laufen: `sulu-vorlage-shop` und `sylius-shop-23` (neue Testumgebung), dazu die alten `sulu-bundles`, `sylius-shop` und
+   `walkeros-local` (lokale walkerOS-Instanz, Container `walkeros-local-walker`, `walkeros-local-walkerOS`, `ddev-walkeros-local-web`
+   nicht anhalten); bei 503 auf Produktseiten ist meist der Shop gestoppt.
+4. Admin lädt (`https://sulu-vorlage-shop.ddev.site/admin/`, nicht weiss; nach `npm run build` der Website den Admin neu bauen).
 5. Chrome offen und verbunden (`list_connected_browsers` nicht leer).
 
-**Nächster Schritt:** Erst Christians Tests, dann der erste Release-Tag nur auf ausdrückliche Anforderung (Format `vJJJJ-MM-X`, der
-neue Stand hat noch keinen Tag; vorher `git fetch --tags` und im `CHANGELOG.md` den Abschnitt „Unveröffentlicht" nach dem Tag benennen).
-Danach den Preisbasis-Rest, sobald `wsc_syliusbundle_suluintegration` #26 da ist.
+**Nächster Schritt:** Die Testumgebung abschließen (Kaufabschluss mit Dankesseite nur mit Christians Erlaubnis, walkerOS und Consent-Rechte im
+Admin, Navigation und Startseite anlegen), dann entscheiden, ob sie die alten Projekte ersetzt. Danach die Issues: Sylius #10 mit
+Kommentar „erledigt durch alt #27" schließen, dann Sylius #8 (Sender für Produktänderungen an die Suche), danach #4–#7 und #12
+(Preisfilter, Gegenstück zu Sulu #3). Der erste Release-Tag nur auf ausdrückliche Anforderung (Format `vJJJJ-MM-X`, der neue Stand hat
+noch keinen Tag; vorher `git fetch --tags` und im `CHANGELOG.md` den Abschnitt „Unveröffentlicht" nach dem Tag benennen).
 **Blocker / Offene Fragen:**
-- **#75:** Preis für „zzgl. MwSt."-Artikel auf der Produktseite und im Tracking-Wert `price` hängt an `wsc_syliusbundle_suluintegration` #26
-  (die Varianten-API liefert keine Steuerdaten). Channel `WEB_EUR` nicht gegengeprüft, Rabattbetrag im Warenkorb nicht angezeigt.
+- **#75 (Preisbasis):** Der Sylius-Endpunkt `GET /wsc/sulu/price-basis/{channel}/{productCode}` ist da und unter 2.3.5 geprüft (signiert 200,
+  unsigniert 401); Sulu nutzt ihn (`PriceBasisClient`, `taxOnTop`). „suluintegration #26" heißt jetzt #10 und ist geschlossen
+  (2026-12-20); `CHANGELOG.md` ist berichtigt. Offen: Channel `WEB_EUR` nicht gegengeprüft, Rabattbetrag im Warenkorb
+  nicht angezeigt, Entscheidung zum Tracking (`price` netto oder `value` brutto).
 - **#5 (alt #85):** Bildschirmleser, `prod`-Kernel mit Varnish, echte 375 px, echte getrennte Domains, erster Besuch ohne jedes Cookie
   (die Chrome-Erweiterung darf Cookies nicht per Skript löschen).
 - Klick-Cookies (`_fbc`, `_fbp`, `_epik`) sind nur durch Unit-Tests abgedeckt; Wirkung von `internal_hosts` und die Kategorie-Route
@@ -42,6 +60,34 @@ Danach den Preisbasis-Rest, sobald `wsc_syliusbundle_suluintegration` #26 da ist
   stammende, uncommittete Änderung an `CICD-Actions.md` im Sylius-Walkeros-Clone (unangetastet). Ein Kommentar zum Cookie-Befund
   steht an `wsc_syliusbundle_walkeros` #24 und gehört in ein eigenes Issue.
 **Stolperfallen:**
+- **Sylius 2.3 (2026-12-20):** `sylius/sylius` ^2.3 lässt sich nur mit angehobenen Zahlungs-Plugins installieren: `sylius/paypal-plugin` 3.0
+  (2.x verlangt `doctrine-migrations-extra-bundle ^0.2`, 2.3 braucht `^0.3`), `sylius/refund-plugin` 2.2 (2.1 braucht das entfernte
+  `knp_gaufrette`), `flux-se/sylius-stripe-plugin` ^2.1 (2.0.2 hat die alte Signatur von `HttpResponseProviderInterface::supports()`),
+  dazu Adyen 2.1 und Mollie 3.6. Befehl: `composer require "sylius/sylius:^2.3" "sylius/paypal-plugin:^3.0" -W`, danach
+  `composer update sylius/refund-plugin sylius/adyen-plugin sylius/mollie-plugin -W` und das Stripe-Plugin. Die PayPal- und Core-Migrationen
+  2026 sind PostgreSQL-only und werden unter MariaDB übersprungen. Sylius 2.2.15 und 2.3.5 sind beide Sicherheitsreleases (Stored XSS im Taxon-Baum).
+- **`doctrine:schema:validate` im Shop meldet immer einen Fehler:** `wsc_sulu_handover_key` hat keine Entity (DBAL-Zugriff, Tabelle nur über die
+  Migration); `schema:update --force` würde sie löschen. Die übrigen Abweichungen kommen von Mollie, Refund, Payment-Request und Messenger.
+- **`composer audit` `sylius-shop-23`:** Am 2026-12-20 `browser-kit`/`dom-crawler` 7.4.27 und `masterminds/html5` 2.13.0 angehoben, seither keine
+  Sicherheitsmeldung (nur 6 als aufgegeben markierte Pakete aus Sylius-Abhängigkeiten). Gilt nur für dieses Testprojekt, nicht für `sylius-shop`.
+- **Warenkorb-Token auf `~` ergibt 403 (Sylius #13, Sulu #9):** Ein solcher Warenkorb (ca. 3 % aller) ist in Sulu dauerhaft nicht benutzbar
+  („Shop nicht erreichbar“), auch in Sylius 2.2.9. Die API antwortet für unbekannte Token ebenfalls mit 403 statt 404. Beim Test hilft: den
+  Wegwerf-Warenkorb in der Testkopie löschen und die PHP-Sitzungsdatei des Besuchers im Sulu-Container (`/var/lib/php/sessions`, Datei mit
+  `wsc_sylius_headless.cart_token`) entfernen; die Admin-Sitzung liegt in einer anderen Datei.
+- **walkerOS-Test lokal:** Der Collector `walkeros-local` braucht neben dem DDEV-Projekt die zwei Container `walkeros-local-walkerOS` und
+  `walkeros-local-walker` (Stack `analytics-walkeros`); nach einem Neustart des Rechners stehen sie auf „Exited“, `docker start …` genügt. Das
+  gemeinsame Geheimnis `WSC_WALKEROS_HANDOVER_SECRET` liegt im Sulu-Projekt in `.ddev/.env.web` (nicht in der DDEV-erzeugten `.env.local`).
+- **Shop-Seiten ohne Kopf und Stylesheet:** Ein Projekt braucht `templates/bundles/WSCSuluSyliusHeadlessBundle/layout.html.twig` (erbt von
+  `base.html.twig`, gibt `block('head')` aus), sonst nutzen die Shop-Seiten das Notlayout des Bundles.
+- **Die README des Demo-Themes ersetzt die ganze `base.html.twig`:** In der Sulu-Vorlage würde das Firmen-Snippet, JSON-LD, Top-Leiste, Consent und
+  walkerOS verwerfen. Stattdessen nur die Blöcke `header` und `footer` der Vorlage-Basis auf die Teile des Themes umstellen.
+- **Rücksprung-Ziele (`return_url`, `thank_you_url`) in `wsc_sylius_sulu_integration.yaml` des Shops** müssen auf das jeweilige Sulu-Projekt zeigen
+  (Vorlage-Projekt: `/cart` und `/cart/thanks`, ohne `/de`).
+- **Kategorie-Slugs sind je Sprache zufällig (Testdaten):** `dresses` heißt auf Deutsch `category/et-enim-provident`, `caps` nur `caps`. Ein 404 auf
+  `/k/dresses` ist kein Bundle-Fehler.
+- **Vorlage und DDEV:** Der Projektname `sulu-vorlage` ist für das Vorlagen-Projekt unter `Komplett-Projekte` vergeben; Testprojekt heißt
+  `sulu-vorlage-shop`. Dafür Domain im Webspace, `DEFAULT_URI` und `SULU_MCP_SERVER_URL` über `web_environment` in `.ddev/config.yaml` setzen
+  (nicht in `.env.dev`). Die Vorlage nutzt MariaDB 10.6.
 - **CI-Funde der neuen Gates (2026-12-05):** Das Theme-Repo braucht `vcs`-Repositories in der `composer.json` für die beiden Bundles,
   sonst scheitert `composer update`. Semgrep-Ausnahmen immer als `{# nosemgrep: <volle-regel-id> — Grund #}` in der Zeile davor.
   Im Stack hielten ungenutzte nginx-Module (`/etc/apk/world`) den alten nginx fest, `apk upgrade` allein genügte nicht.

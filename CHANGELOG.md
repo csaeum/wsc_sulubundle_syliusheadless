@@ -3,6 +3,11 @@
 Die Tags folgen dem Schema `vJJJJ-MM-X` (X zählt im Monat hoch). Die Meilensteine `v0.x`/`v1.x`
 im Issue-Tracker ordnen die Inhalte; welcher Tag welchen Meilenstein trägt, steht hier.
 
+## Unveröffentlicht
+
+- Warenkorb: Antwortet die Shop-API auf den Abruf des Warenkorbs mit 403 (Sylius tut das für Token auf `~` und für unbekannte Token), gilt der Warenkorb wie bei 404 als verloren, ein neuer wird angelegt. Bisher blieb der Besucher mit „Shop nicht erreichbar“ hängen (#9)
+- Warenkorb: Ein neu angelegter Warenkorb, dessen Token auf `~` endet, wird sofort ersetzt (bis zu drei Versuche), sonst gingen seine Artikel beim nächsten Abruf verloren (#9)
+
 ## v2026-12-1 — walkerOS-Abnahme (2026-12-06)
 
 walkerOS-Anbindung abgenommen (#68) und Preisbasis im Warenkorb (#75).

@@ -48,6 +48,12 @@ final class CartRepository
     /** Zustand einer stornierten Bestellung: kein Kauf, kein `purchase`-Ereignis. */
     private const string STATE_CANCELLED = 'cancelled';
 
+    /** Endung, bei der die Shop-API den Abruf des Warenkorbs mit 403 verweigert (Sylius-Bundle #13). */
+    private const string UNREADABLE_TOKEN_SUFFIX = '~';
+
+    /** Höchstzahl der Versuche, einen lesbaren Token zu bekommen; danach gilt der letzte. */
+    private const int MAX_CREATE_ATTEMPTS = 3;
+
     public function __construct(
         private readonly SyliusApiClient $client,
         private readonly CartTokenStorage $tokenStorage,
@@ -69,8 +75,12 @@ final class CartRepository
 
         try {
             $data = $this->client->get('orders/' . \rawurlencode($token));
-        } catch (SyliusApiNotFoundException) {
-            $this->discard($context, 'Shop kennt den Warenkorb nicht mehr');
+        } catch (SyliusApiException $exception) {
+            if (!self::isCartGone($exception)) {
+                throw $exception;
+            }
+
+            $this->discard($context, self::goneReason($exception));
 
             return null;
         }
@@ -111,8 +121,12 @@ final class CartRepository
 
         try {
             $data = $this->client->get('orders/' . \rawurlencode($token));
-        } catch (SyliusApiNotFoundException) {
-            $this->discard($context, 'Shop kennt den Warenkorb nicht mehr');
+        } catch (SyliusApiException $exception) {
+            if (!self::isCartGone($exception)) {
+                throw $exception;
+            }
+
+            $this->discard($context, self::goneReason($exception));
 
             return null;
         }
@@ -291,13 +305,45 @@ final class CartRepository
      */
     private function create(CatalogCacheContext $context): Cart
     {
-        $data = $this->client->post('orders', ['localeCode' => $context->localeCode]);
-        $cart = $this->map($data, $context);
+        // Sylius gibt Warenkörbe mit einem Token auf "~" an Schreibzugriffe weiter, verweigert
+        // aber das Lesen (403, siehe Sylius-Bundle #13). Ein solcher Warenkorb würde Artikel
+        // annehmen und beim nächsten Abruf verworfen. Deshalb gleich einen neuen anfordern.
+        $attempt = 0;
+        do {
+            ++$attempt;
+            $data = $this->client->post('orders', ['localeCode' => $context->localeCode]);
+            $cart = $this->map($data, $context);
+        } while (\str_ends_with($cart->tokenValue, self::UNREADABLE_TOKEN_SUFFIX) && $attempt < self::MAX_CREATE_ATTEMPTS);
+
+        if (\str_ends_with($cart->tokenValue, self::UNREADABLE_TOKEN_SUFFIX)) {
+            $this->logger->warning('Der Shop vergab mehrfach einen nicht lesbaren Warenkorb-Token (Channel {channel}).', [
+                'channel' => $context->channelCode,
+            ]);
+        }
 
         $this->tokenStorage->set($context->channelCode, $cart->tokenValue);
         $this->logger->info('Warenkorb angelegt (Channel {channel}).', ['channel' => $context->channelCode]);
 
         return $cart;
+    }
+
+    /**
+     * Ob der Shop den Warenkorb nicht (mehr) herausgibt: unbekannt (404) oder verweigert (403).
+     *
+     * Sylius antwortet für unbekannte Token und für solche auf "~" mit 403 statt 404. Nur der Abruf des
+     * Warenkorbs selbst darf so gedeutet werden, ein 403 auf einem Schreibpfad bleibt ein Fehler.
+     */
+    private static function isCartGone(SyliusApiException $exception): bool
+    {
+        return $exception instanceof SyliusApiNotFoundException
+            || ($exception instanceof SyliusApiServerException && 403 === $exception->statusCode);
+    }
+
+    private static function goneReason(SyliusApiException $exception): string
+    {
+        return $exception instanceof SyliusApiNotFoundException
+            ? 'Shop kennt den Warenkorb nicht mehr'
+            : 'Shop verweigert den Zugriff auf den Warenkorb';
     }
 
     private function discard(CatalogCacheContext $context, string $reason): void

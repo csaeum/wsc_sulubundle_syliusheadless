@@ -3,19 +3,16 @@
 Die Tags folgen dem Schema `vJJJJ-MM-X` (X zählt im Monat hoch). Die Meilensteine `v0.x`/`v1.x`
 im Issue-Tracker ordnen die Inhalte; welcher Tag welchen Meilenstein trägt, steht hier.
 
-## Unveröffentlicht
+## v2026-12-1 — Warenkorb-Fix und walkerOS-Abnahme (2026-12-21)
 
-- Warenkorb: Antwortet die Shop-API auf den Abruf des Warenkorbs mit 403 (Sylius tut das für Token auf `~` und für unbekannte Token), gilt der Warenkorb wie bei 404 als verloren, ein neuer wird angelegt. Bisher blieb der Besucher mit „Shop nicht erreichbar“ hängen (#9)
-- Warenkorb: Ein neu angelegter Warenkorb, dessen Token auf `~` endet, wird sofort ersetzt (bis zu drei Versuche), sonst gingen seine Artikel beim nächsten Abruf verloren (#9)
-
-## v2026-12-1 — walkerOS-Abnahme (2026-12-06)
-
-walkerOS-Anbindung abgenommen (#68) und Preisbasis im Warenkorb (#75).
+Warenkorb übersteht 403 der Shop-API (#9), walkerOS-Anbindung abgenommen (#68) und Preisbasis im Warenkorb (#75).
 
 - Die Kasse läuft über den walkerOS-Übergang des Walkeros-Bundles, sodass Besucherkennung und Einwilligung in die Shop-Domain mitkommen (#68, #30). Ohne das Bundle bleibt die Adresse unverändert.
 - „In den Warenkorb" meldet jetzt die gewählte Variante samt ihrem Preis (`product add`), nicht mehr die der Voreinstellung (#68)
 - Warenkorb zeigt „zzgl. MwSt." am Einzelpreis und die enthaltene MwSt. so, wie der Shop sie meldet, ohne eigene Berechnung (#75)
 - Dokumentation: geprüfter walkerOS-Aufbau samt Voraussetzungen im Projekt (`docs/architecture.md`, `README.md`), Hinweis zum fehlenden Bestell-Widget auf `/shop` (`docs/setup.md`)
+- Warenkorb: Antwortet die Shop-API auf den Abruf des Warenkorbs mit 403 (Sylius tut das für Token auf `~` und für unbekannte Token), gilt der Warenkorb wie bei 404 als verloren, ein neuer wird angelegt. Bisher blieb der Besucher mit „Shop nicht erreichbar“ hängen (#9)
+- Warenkorb: Ein neu angelegter Warenkorb, dessen Token auf `~` endet, wird sofort ersetzt (bis zu drei Versuche), sonst gingen seine Artikel beim nächsten Abruf verloren (#9)
 
 **Bekannte Grenzen:** Preis für „zzgl. MwSt."-Artikel auf der Produktseite und im Tracking-Wert (`price`) hängt an `wsc_syliusbundle_suluintegration` (Preisbasis-Endpunkt, dort #10, erledigt) und #75. Bildschirmleser-Prüfung und Produktivkernel mit Varnish sind nicht skriptbar (#85).
 

@@ -12,7 +12,7 @@ walkerOS-Anbindung abgenommen (#68) und Preisbasis im Warenkorb (#75).
 - Warenkorb zeigt „zzgl. MwSt." am Einzelpreis und die enthaltene MwSt. so, wie der Shop sie meldet, ohne eigene Berechnung (#75)
 - Dokumentation: geprüfter walkerOS-Aufbau samt Voraussetzungen im Projekt (`docs/architecture.md`, `README.md`), Hinweis zum fehlenden Bestell-Widget auf `/shop` (`docs/setup.md`)
 
-**Bekannte Grenzen:** Preis für „zzgl. MwSt."-Artikel auf der Produktseite und im Tracking-Wert (`price`) hängt an `wsc_syliusbundle_suluintegration` #26 (#75). Bildschirmleser-Prüfung und Produktivkernel mit Varnish sind nicht skriptbar (#85).
+**Bekannte Grenzen:** Preis für „zzgl. MwSt."-Artikel auf der Produktseite und im Tracking-Wert (`price`) hängt an `wsc_syliusbundle_suluintegration` (Preisbasis-Endpunkt, dort #10, erledigt) und #75. Bildschirmleser-Prüfung und Produktivkernel mit Varnish sind nicht skriptbar (#85).
 
 ## v2026-11-7 — Meilenstein v1.1.0 (2026-11-15)
 

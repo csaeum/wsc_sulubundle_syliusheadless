@@ -70,10 +70,11 @@ noch keinen Tag; vorher `git fetch --tags` und im `CHANGELOG.md` den Abschnitt �
   Migration); `schema:update --force` würde sie löschen. Die übrigen Abweichungen kommen von Mollie, Refund, Payment-Request und Messenger.
 - **`composer audit` `sylius-shop-23`:** Am 2026-12-20 `browser-kit`/`dom-crawler` 7.4.27 und `masterminds/html5` 2.13.0 angehoben, seither keine
   Sicherheitsmeldung (nur 6 als aufgegeben markierte Pakete aus Sylius-Abhängigkeiten). Gilt nur für dieses Testprojekt, nicht für `sylius-shop`.
-- **Warenkorb-Token auf `~` ergibt 403 (Sylius #13, Sulu #9):** Ein solcher Warenkorb (ca. 3 % aller) ist in Sulu dauerhaft nicht benutzbar
-  („Shop nicht erreichbar“), auch in Sylius 2.2.9. Die API antwortet für unbekannte Token ebenfalls mit 403 statt 404. Beim Test hilft: den
-  Wegwerf-Warenkorb in der Testkopie löschen und die PHP-Sitzungsdatei des Besuchers im Sulu-Container (`/var/lib/php/sessions`, Datei mit
-  `wsc_sylius_headless.cart_token`) entfernen; die Admin-Sitzung liegt in einer anderen Datei.
+- **Warenkorb-Token auf `~` ergibt 403 (Sylius #13, Sulu #9):** Die Shop-API verweigert den Abruf (`GET orders/{token}`) für Token auf `~`
+  (ca. 3 % aller) und antwortet für unbekannte Token ebenfalls mit 403 statt 404; Schreibzugriffe auf so einen Warenkorb gelingen (201).
+  Sulu behandelt 403 beim Abruf jetzt wie 404 und ersetzt einen frisch angelegten `~`-Warenkorb sofort (Branch `fix/cart-403-as-lost-cart`,
+  gegen `sylius-shop-23` real geprüft). Die Ursache im Shop ist offen (Sylius #13). Wegwerf-Warenkörbe der Tests in der Testkopie löschen:
+  `state='cart'`, ohne Kunde, ohne Nummer.
 - **walkerOS-Test lokal:** Der Collector `walkeros-local` braucht neben dem DDEV-Projekt die zwei Container `walkeros-local-walkerOS` und
   `walkeros-local-walker` (Stack `analytics-walkeros`); nach einem Neustart des Rechners stehen sie auf „Exited“, `docker start …` genügt. Das
   gemeinsame Geheimnis `WSC_WALKEROS_HANDOVER_SECRET` liegt im Sulu-Projekt in `.ddev/.env.web` (nicht in der DDEV-erzeugten `.env.local`).

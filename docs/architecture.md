@@ -1714,10 +1714,18 @@ steht nur der **Order-Token** in der Session.
 - **Angelegt wird erst bei Bedarf** (`getOrCreate()`), nie beim blossen Seitenaufruf.
   `find()` legt nichts an. Sonst füllt jeder Suchmaschinen-Besuch den Shop mit leeren
   Warenkörben und startet eine Session.
-- **Ungültiger Token → neuer, leerer Warenkorb, kein Fehler.** Verworfen wird bei 404 des
-  Shops und bei `state` ≠ `cart` (bestellt oder storniert; die API liefert eine bestellte
-  Bestellung unter demselben Token weiter aus, ein Token allein beweist also keinen offenen
-  Warenkorb).
+- **Ungültiger Token → neuer, leerer Warenkorb, kein Fehler.** Verworfen wird bei 404 **oder
+  403** des Shops (nur beim Abruf des Warenkorbs selbst, nie bei Schreibpfaden) und bei
+  `state` ≠ `cart` (bestellt oder storniert; die API liefert eine bestellte Bestellung unter
+  demselben Token weiter aus, ein Token allein beweist also keinen offenen Warenkorb).
+- **Warum auch 403 (#9).** Sylius antwortet auf `GET orders/{token}` für unbekannte Token und
+  für Token, die auf `~` enden, mit 403 statt 404 (gemessen an 2.2.9 und 2.3.5, Sylius-Bundle #13).
+  Schreibzugriffe auf einen solchen Warenkorb gelingen dagegen (`POST orders/{token}/items` → 201).
+  Ohne Gegenmaßnahme nähme er Artikel an und würde beim nächsten Abruf verworfen. Deshalb ersetzt
+  `create()` einen Warenkorb mit Token auf `~` sofort durch einen neuen (höchstens drei Versuche,
+  dann gilt der letzte, mit Warnung im Log ohne Token). Ein 403 auf Schreibpfaden bleibt eine
+  Ausnahme: Dort ließe sich ein echter Berechtigungsfehler nicht von einem verlorenen Warenkorb
+  unterscheiden.
 - **Ein Shop-Ausfall verwirft den Token nicht.** 5xx und Zeitüberschreitung kommen als
   Ausnahme beim Aufrufer an; der Token bleibt. Wer den Warenkorb wegen eines Shop-Fehlers
   vergisst, verliert ihn zu Unrecht (dieselbe Fehlerklasse wie beim Channel-Abruf in #20).

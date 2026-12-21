@@ -152,6 +152,92 @@ final class CartRepositoryTest extends TestCase
         self::assertSame(self::TOKEN, $this->storage->get('FASHION_WEB'));
     }
 
+    public function testForbiddenCartIsDiscardedAndFindReturnsNull(): void
+    {
+        // Sylius antwortet auf Token mit "~" am Ende (und auf unbekannte) mit 403 statt 404.
+        $this->storage->set('FASHION_WEB', self::TOKEN);
+        $this->shop->onPath('orders/' . self::TOKEN, fn () => $this->shop->serverError(403));
+
+        self::assertNull($this->repository->find($this->context()));
+        self::assertNull($this->storage->get('FASHION_WEB'));
+    }
+
+    public function testForbiddenCartLeadsToANewCartInsteadOfAPermanentError(): void
+    {
+        $this->storage->set('FASHION_WEB', 'Abcdefghijklmnopqrstuvwxyz0123456789ABCD~');
+        $this->shop->onPath('orders/Abcdefghijklmnopqrstuvwxyz0123456789ABCD~', fn () => $this->shop->serverError(403));
+        $this->shop->onPath('orders', fn () => $this->shop->item($this->order()));
+
+        $cart = $this->repository->getOrCreate($this->context());
+
+        self::assertSame(self::TOKEN, $cart->tokenValue);
+        self::assertSame(self::TOKEN, $this->storage->get('FASHION_WEB'));
+    }
+
+    public function testOtherClientErrorsOnTheCartLookupKeepTheToken(): void
+    {
+        foreach ([401, 422, 503] as $status) {
+            $this->storage->set('FASHION_WEB', self::TOKEN);
+            $this->shop->onPath('orders/' . self::TOKEN, fn () => $this->shop->serverError($status));
+
+            try {
+                $this->repository->find($this->context());
+                self::fail(\sprintf('Status %d muss als Ausnahme ankommen.', $status));
+            } catch (SyliusApiServerException) {
+            }
+
+            self::assertSame(self::TOKEN, $this->storage->get('FASHION_WEB'), \sprintf('Status %d darf den Token nicht verwerfen.', $status));
+        }
+    }
+
+    public function testForbiddenWriteKeepsTheTokenAndThrows(): void
+    {
+        $this->storage->set('FASHION_WEB', self::TOKEN);
+        $this->shop->onPath('orders/' . self::TOKEN, fn () => $this->shop->item($this->order()));
+        $this->shop->onPath('orders/' . self::TOKEN . '/items', fn () => $this->shop->serverError(403));
+
+        try {
+            $this->repository->addItem($this->context(), 'CAP-1', 1);
+            self::fail('Ein 403 auf einem Schreibpfad bleibt eine Ausnahme.');
+        } catch (SyliusApiServerException $exception) {
+            self::assertSame(403, $exception->statusCode);
+        }
+
+        self::assertSame(self::TOKEN, $this->storage->get('FASHION_WEB'));
+    }
+
+    public function testCartWithAnUnreadableTokenIsReplacedRightAway(): void
+    {
+        $tokens = ['Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa~', 'Bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb~', self::TOKEN];
+        $this->shop->onPath('orders', function () use (&$tokens): \Symfony\Component\HttpClient\Response\MockResponse {
+            return $this->shop->item($this->order(['tokenValue' => \array_shift($tokens)]));
+        });
+
+        $cart = $this->repository->getOrCreate($this->context());
+
+        self::assertSame(self::TOKEN, $cart->tokenValue);
+        self::assertSame(self::TOKEN, $this->storage->get('FASHION_WEB'));
+        self::assertSame(3, $this->shop->countCalls('orders'));
+    }
+
+    public function testCreateGivesUpAfterThreeUnreadableTokensAndWarnsWithoutTheToken(): void
+    {
+        $unreadable = 'Zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz~';
+        $this->shop->onPath('orders', fn () => $this->shop->item($this->order(['tokenValue' => $unreadable])));
+
+        $cart = $this->repository->getOrCreate($this->context());
+
+        self::assertSame($unreadable, $cart->tokenValue);
+        self::assertSame(3, $this->shop->countCalls('orders'));
+        foreach ($this->logged as $line) {
+            self::assertStringNotContainsString($unreadable, $line);
+        }
+        self::assertNotEmpty(\array_filter(
+            $this->logged->getArrayCopy(),
+            static fn (string $line): bool => \str_contains($line, 'nicht lesbaren'),
+        ));
+    }
+
     public function testCartThatIsNoLongerOpenIsDiscarded(): void
     {
         $this->storage->set('FASHION_WEB', self::TOKEN);

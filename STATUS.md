@@ -3,7 +3,7 @@
 Übergabe-Mechanismus nach den Projektregeln: beschreibt **nur den aktuellen Moment**.
 Die Geschichte steckt in Git-Commits und Issue-Kommentaren.
 
-## Aktueller Stand — 2026-12-20
+## Aktueller Stand — 2026-12-22
 
 **Neue Testumgebung (2026-12-20), Entscheidung: Sylius 2.3.x statt 2.2.15, Sulu-Projektvorlage als Standard.** Zwei neue DDEV-Projekte,
 die alten (`sylius-shop`, `sulu-bundles`) bleiben unberührt als Rückfallebene:
@@ -27,8 +27,8 @@ standen in der alten Statusdatei als unberührt, wurden dort aber geschlossen un
 **Aktives Issue:** keines in Arbeit. Offen außerdem: Preisbasis-Rest (alt #75, hängt am Sylius-Bundle).
 **Stand des Codes:** walkerOS-Abnahme (alt #68) abgeschlossen und auf `main`: Übergang Sulu → Shop mit derselben Kennung, Kauf-Pfad
 und `order complete`, Verlauf mit Einwilligung, Widget `persistent`, Mini-Warenkorb, Kasse über den walkerOS-Übergang (alt #30),
-`product add` folgt Variante und Preis, Warenkorb zeigt „zzgl. MwSt.". Einzelheiten: `docs/architecture.md`, `CHANGELOG.md`
-(Abschnitt „Unveröffentlicht", **noch ohne Tag**).
+`product add` folgt Variante und Preis, Warenkorb zeigt „zzgl. MwSt.", Warenkorb übersteht 403 der Shop-API (#9, PR #11). Einzelheiten:
+`docs/architecture.md`, `CHANGELOG.md`. **Erster Tag `v2026-12-1` ist gesetzt (2026-12-22, `main` d08b2f6)**, Release mit ZIP auf Forgejo und auf GitHub.
 **Beim Neustart zuerst prüfen:**
 1. `git status` und `git log` auf `main`, keine offenen Branches, auch nicht auf dem Server.
 2. Forgejo-MCP verbunden (`/mcp`), letzter CI-Lauf auf `main` grün.
@@ -41,8 +41,8 @@ und `order complete`, Verlauf mit Einwilligung, Widget `persistent`, Mini-Warenk
 **Nächster Schritt:** Die Testumgebung abschließen (Kaufabschluss mit Dankesseite nur mit Christians Erlaubnis, walkerOS und Consent-Rechte im
 Admin, Navigation und Startseite anlegen), dann entscheiden, ob sie die alten Projekte ersetzt. Danach die Issues: Sylius #10 mit
 Kommentar „erledigt durch alt #27" schließen, dann Sylius #8 (Sender für Produktänderungen an die Suche), danach #4–#7 und #12
-(Preisfilter, Gegenstück zu Sulu #3). Der erste Release-Tag nur auf ausdrückliche Anforderung (Format `vJJJJ-MM-X`, der neue Stand hat
-noch keinen Tag; vorher `git fetch --tags` und im `CHANGELOG.md` den Abschnitt „Unveröffentlicht" nach dem Tag benennen).
+(Preisfilter, Gegenstück zu Sulu #3). Weitere Tags nur auf ausdrückliche Anforderung (Format `vJJJJ-MM-X`, nächster wäre `v2026-12-2`; vorher
+`git fetch --tags` und im `CHANGELOG.md` den Abschnitt „Unveröffentlicht" nach dem Tag benennen, Release-Beschreibung kommt aus diesem Abschnitt).
 **Blocker / Offene Fragen:**
 - **#75 (Preisbasis):** Der Sylius-Endpunkt `GET /wsc/sulu/price-basis/{channel}/{productCode}` ist da und unter 2.3.5 geprüft (signiert 200,
   unsigniert 401); Sulu nutzt ihn (`PriceBasisClient`, `taxOnTop`). „suluintegration #26" heißt jetzt #10 und ist geschlossen
@@ -72,9 +72,12 @@ noch keinen Tag; vorher `git fetch --tags` und im `CHANGELOG.md` den Abschnitt �
   Sicherheitsmeldung (nur 6 als aufgegeben markierte Pakete aus Sylius-Abhängigkeiten). Gilt nur für dieses Testprojekt, nicht für `sylius-shop`.
 - **Warenkorb-Token auf `~` ergibt 403 (Sylius #13, Sulu #9):** Die Shop-API verweigert den Abruf (`GET orders/{token}`) für Token auf `~`
   (ca. 3 % aller) und antwortet für unbekannte Token ebenfalls mit 403 statt 404; Schreibzugriffe auf so einen Warenkorb gelingen (201).
-  Sulu behandelt 403 beim Abruf jetzt wie 404 und ersetzt einen frisch angelegten `~`-Warenkorb sofort (Branch `fix/cart-403-as-lost-cart`,
-  gegen `sylius-shop-23` real geprüft). Die Ursache im Shop ist offen (Sylius #13). Wegwerf-Warenkörbe der Tests in der Testkopie löschen:
-  `state='cart'`, ohne Kunde, ohne Nummer.
+  Sulu behandelt 403 beim Abruf jetzt wie 404 und ersetzt einen frisch angelegten `~`-Warenkorb sofort (PR #11, in `v2026-12-1`; gegen
+  `sylius-shop-23` per Skript und im Chrome geprüft). Die Ursache im Shop ist offen (Sylius #13). Wegwerf-Warenkörbe der Tests in der Testkopie
+  löschen: `state='cart'`, ohne Kunde, ohne Nummer (Stand 2026-12-21: die vom Chrome-Test sind noch nicht aufgeräumt).
+- **GitHub-Release-Workflow:** Auf GitHub ist `GITHUB_TOKEN` keine Umgebungsvariable (anders als in Forgejo); der manuelle Checkout im Job
+  `verify` bekam es erst durch PR #13. Ein „Re-run“ alter Läufe nimmt die alte Workflow-Datei; für `v2026-12-1` musste „Run workflow“ mit
+  `tag` neu gestartet werden. Trivy kann beim Datenbank-Download an `ghcr.io` scheitern (vorübergehend): Forgejo-Lauf neu starten, Code nicht ändern.
 - **walkerOS-Test lokal:** Der Collector `walkeros-local` braucht neben dem DDEV-Projekt die zwei Container `walkeros-local-walkerOS` und
   `walkeros-local-walker` (Stack `analytics-walkeros`); nach einem Neustart des Rechners stehen sie auf „Exited“, `docker start …` genügt. Das
   gemeinsame Geheimnis `WSC_WALKEROS_HANDOVER_SECRET` liegt im Sulu-Projekt in `.ddev/.env.web` (nicht in der DDEV-erzeugten `.env.local`).

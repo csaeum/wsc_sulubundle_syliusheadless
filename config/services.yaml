@@ -766,6 +766,7 @@ services:
             $contexts: '@WSC\SuluSyliusHeadlessBundle\Context\ShopContextResolver'
             $taxons: '@WSC\SuluSyliusHeadlessBundle\Catalog\TaxonRepository'
             $productCodes: '@WSC\SuluSyliusHeadlessBundle\Tracking\ProductCodeResolver'
+            $orderIdPrefix: '%wsc_sulu_sylius_headless.tracking.order_id_prefix%'
             $logger: '@?logger'
         tags:
             - { name: 'twig.extension' }

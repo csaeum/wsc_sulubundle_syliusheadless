@@ -2101,6 +2101,19 @@ zurück; der Warenkorb ist unverändert, weil er in der Bestellung liegt. Nach d
   Transaktions-ID, Währung, Wert, Versand, Steuer, Gutschein, Positionen (Dezimalbeträge). Der Block
   sendet nichts; Einwilligung und Laden von `walker.js` liegen bei den anderen Bundles.
 - **Die Seite ist `noindex` und ungecacht** (#22, #28).
+- **Ereignis `order complete` auf dieser Seite (Sulu #15).** Das Sylius-Bundle sendet das Browser-Ereignis auf der
+  Sylius-Dankesseite. Die wird nie ausgeliefert, weil der Rücksprung sofort nach Sulu umleitet, und das
+  Server-Ereignis kommt nur bei „bezahlt“. Nachnahme und Überweisung blieben deshalb ohne Kauf im Tracking
+  (gefunden beim Kauftest am 2026-12-22, Bestellung 000000035). Jetzt steht in der Seite ein verstecktes Element
+  mit `data-elb="order"` (`wsc_sylius_elb_order_complete`, Aktion `load:complete`) und je Position ein `product`.
+  `id` ist `<Vorsatz><Nummer>` (Einstellung `tracking.order_id_prefix`, Vorgabe `SO-`, derselbe Wert wie im
+  Sylius-Bundle, sonst zählt der Stack doppelt; ohne Nicht-Ziffer macht `walker.js` aus `000000035` die Zahl 35).
+  Positionen: Produkt-Code in `id`, Varianten-Code in `variant`, Einzelpreis brutto aus Positionssumme / Menge.
+  Der Stack zählt eine Bestellung je Ziel einmal, wenn zusätzlich das Server-Ereignis kommt. Höchstens ein Ereignis
+  je Bestellung, weil die Seite die Bestellung nur einmal zeigt. Einwilligung und `walker.js` liegen weiter beim
+  walkeros-Bundle (Schalter `order_complete`); der JSON-Block bleibt unverändert als Information.
+  **Grenze:** Schließt der Kunde den Tab, bevor er auf die Sulu-Dankesseite zurückkehrt, fehlt das Ereignis bei
+  unbezahlten Bestellungen. Abhilfe wäre ein serverseitiges Ereignis bei Bestelleingang im Sylius-Bundle.
 
 **Geprüft im DDEV:** kompletter Kauf (2 Stück) von Sulu über die Sylius-Storefront (Adresse, Versand,
 Zahlung, Abschluss) bis `…/de/cart/thanks?wsc_order=000000024`: erste Antwort zeigt Nummer, Position,

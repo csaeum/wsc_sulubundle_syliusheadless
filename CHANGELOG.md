@@ -3,6 +3,11 @@
 Die Tags folgen dem Schema `vJJJJ-MM-X` (X zählt im Monat hoch). Die Meilensteine `v0.x`/`v1.x`
 im Issue-Tracker ordnen die Inhalte; welcher Tag welchen Meilenstein trägt, steht hier.
 
+## Unveröffentlicht
+
+- Tracking: Die Sulu-Dankesseite sendet jetzt `order complete` (verstecktes Element mit Positionen, Vorsatz `SO-` einstellbar über `tracking.order_id_prefix`). Bisher fehlten Käufe ohne Sofortzahlung (Nachnahme, Überweisung) im Tracking, weil der Rücksprung nach Sulu die Sylius-Dankesseite überspringt (Sulu #15)
+- Dankesseite setzt `pagetype` `thankyou`
+
 ## v2026-12-1 — Warenkorb-Fix und walkerOS-Abnahme (2026-12-21)
 
 Warenkorb übersteht 403 der Shop-API (#9), walkerOS-Anbindung abgenommen (#68) und Preisbasis im Warenkorb (#75).

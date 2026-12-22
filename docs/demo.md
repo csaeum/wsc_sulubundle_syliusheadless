@@ -74,12 +74,19 @@ steckt nicht im gebauten CSS (das Demo-Theme baut kein eigenes Tailwind), deshal
   antworten), Tabs „Cookie Consent“ und „WalkerOS“ sichtbar. Es gibt nur die Rolle „User“.
 - Kauf: 2 × Cap in den Warenkorb, Kasse in Sylius (Adresse, UPS, Nachnahme), Bestellung 000000035 (Zustand `new`,
   Zahlung `awaiting_payment`, Summe 131,21 USD), Rücksprung auf `/cart/thanks`, Warenkorb danach leer.
-- Collector: `page view`, `product add`, `cart view`, `cart checkout`, `order start`, `checkout step`. **`order complete`
-  fehlt** (Issue #15).
+- Collector, erster Lauf (vor #15): `page view`, `product add`, `cart view`, `cart checkout`, `order start`, `checkout step`,
+  **kein** `order complete`.
+- Nach #15 (Bestellungen 000000036 und 000000037, beide Nachnahme): Mit Einwilligung genau ein `order complete`
+  (`id` `SO-000000036`, Summe, Steuer, Versand, Währung, Position mit Produkt-Code). Neuladen der Dankesseite zeigt
+  „keine neue Bestellung“ und sendet nichts. Ohne Einwilligung sendet die Sulu-Dankesseite nichts.
 
 ## Bekannte Grenzen
 
-- **`order complete` fehlt** bei Nachnahme und Überweisung, solange die Rückleitung nach Sulu aktiv ist (#15).
+- **Einwilligung gilt je Domain:** Wird sie auf der Sulu-Seite widerrufen, bleibt die frühere Einwilligung auf der Shop-Domain
+  bestehen, und die Checkout-Ereignisse (`order start`, `checkout step`) laufen weiter (beim Test 2026-12-22 beobachtet,
+  Ursache nicht untersucht).
+- **`pagetype`** fehlt in den Globals der Sulu-Seiten, weil das Layout des Demo-Projekts `wsc_elb_globals` nicht mit `pagetype` aufruft.
+- **`order complete`** kommt seit #15 von der Sulu-Dankesseite. Schließt der Kunde den Tab vor der Rückkehr, fehlt das Ereignis bei unbezahlten Bestellungen.
 - **Steuer:** Mit Lieferland Deutschland zeigt die Kasse 0,00 USD Steuern, mit der Voreinstellung der Beispieldaten
   25,78 USD. Die Beispieldaten kennen nur eine US-Steuerzone; die Produktseite zeigt „zzgl. MwSt.“.
 - **Kategorie „Kleider“** hat im Sulu keine Adresse unter `/k/…` (404), die Liste im Menü funktioniert.

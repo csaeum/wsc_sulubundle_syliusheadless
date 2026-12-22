@@ -19,6 +19,7 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 use WSC\SuluSyliusHeadlessBundle\Cart\Cart;
 use WSC\SuluSyliusHeadlessBundle\Cart\CartItem;
+use WSC\SuluSyliusHeadlessBundle\Cart\CompletedOrder;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Model\Price;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Model\Product;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Model\ProductVariant;
@@ -47,6 +48,7 @@ final class TrackingExtension extends AbstractExtension
         private readonly ShopContextResolver $contexts,
         private readonly TaxonRepository $taxons,
         private readonly ProductCodeResolver $productCodes,
+        private readonly string $orderIdPrefix = 'SO-',
         private readonly LoggerInterface $logger = new NullLogger(),
     ) {
     }
@@ -65,6 +67,7 @@ final class TrackingExtension extends AbstractExtension
             new TwigFunction('wsc_sylius_elb_cart_remove', $this->cartRemove(...), ['is_safe' => ['html']]),
             new TwigFunction('wsc_sylius_elb_cart_view', $this->cartView(...), ['is_safe' => ['html']]),
             new TwigFunction('wsc_sylius_elb_checkout', $this->checkout(...), ['is_safe' => ['html']]),
+            new TwigFunction('wsc_sylius_elb_order_complete', $this->orderComplete(...), ['is_safe' => ['html']]),
         ];
     }
 
@@ -162,6 +165,62 @@ final class TrackingExtension extends AbstractExtension
     public function checkout(?Cart $cart): string
     {
         return $this->safely(fn (): string => $this->tracker->entity('cart', $this->cartData($cart), 'submit:checkout', 'checkout_begin'));
+    }
+
+    /**
+     * Dankesseite beim Laden: das Ereignis `order complete` (Browser-Seite des Kaufs).
+     *
+     * Gibt ein verstecktes Element samt Positionen aus, nicht nur Attribute. Die Seite zeigt die Bestellung
+     * nur einmal (danach ist der Token vergessen), also entsteht höchstens ein Ereignis je Bestellung.
+     * Die `id` trägt den Vorsatz, damit sie nie reine Ziffern ist; sie ist dieselbe wie im Server-Ereignis
+     * des Sylius-Bundles, der Stack zählt die Bestellung daher einmal. Keine personenbezogenen Daten.
+     */
+    public function orderComplete(?CompletedOrder $order): string
+    {
+        if (null === $order) {
+            return '';
+        }
+
+        return $this->safely(function () use ($order): string {
+            $attributes = $this->tracker->entity('order', [
+                'id' => $this->orderIdPrefix . $order->number,
+                'value' => $order->total->toDecimal(),
+                'tax' => $order->taxTotal->toDecimal(),
+                'shipping' => $order->shippingTotal->toDecimal(),
+                'currency' => $order->currencyCode,
+                'coupon' => $order->couponCode,
+            ], 'load:complete', 'order_complete');
+
+            if ('' === $attributes) {
+                return '';
+            }
+
+            $html = '<div hidden ' . $attributes . '>';
+            foreach ($order->items as $item) {
+                $html .= '<span ' . $this->tracker->child('product', $this->orderItemData($item), 'order_complete') . '></span>';
+            }
+
+            return $html . '</div>';
+        });
+    }
+
+    /**
+     * Eine Bestellposition als `product`: Produkt-Code in `id`, Varianten-Code in `variant`, Einzelpreis
+     * brutto (Positionssumme geteilt durch die Menge, so wie der Shop sie berechnet hat).
+     *
+     * @return array<string, mixed>
+     */
+    private function orderItemData(CartItem $item): array
+    {
+        $quantity = \max(1, $item->quantity);
+
+        return [
+            'id' => $this->productCodeOf($item),
+            'name' => $item->productName,
+            'variant' => $item->variantCode,
+            'price' => \round($item->total->amount / $quantity) / 100,
+            'quantity' => $item->quantity,
+        ];
     }
 
     /**

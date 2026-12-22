@@ -69,6 +69,16 @@ final readonly class ShopTracker
     }
 
     /**
+     * Attribute einer verschachtelten Entität ohne Aktion, etwa eine Position innerhalb von `order`.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function child(string $entity, array $data, string $event): string
+    {
+        return $this->call('entity', [$entity, $data, $event]);
+    }
+
+    /**
      * @param list<mixed> $arguments
      */
     private function call(string $method, array $arguments): string

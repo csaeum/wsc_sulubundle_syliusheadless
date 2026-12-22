@@ -332,6 +332,15 @@ gleich und aus jedem Zwischenspeicher lieferbar.
 Erteilt jemand die Einwilligung später, wandert der Verlauf des Tabs in den dauerhaften. Die Einwilligung wird nur
 über `window.wscConsent` **abgefragt**, die Umsetzung liegt beim Consent-Bundle. Begründung: `docs/architecture.md`.
 
+**walkerOS-Ereignis `order complete`:** Die Dankesseite sendet es (nur mit `wsc_sulubundle_walkeros`). Der Vorsatz der
+Bestellnummer muss mit dem im Sylius-Bundle `wsc_syliusbundle_walkeros` übereinstimmen:
+
+```yaml
+wsc_sulu_sylius_headless:
+    tracking:
+        order_id_prefix: 'SO-'   # Vorgabe; beginnt mit einem Buchstaben, höchstens 16 Zeichen
+```
+
 ```yaml
 wsc_sulu_sylius_headless:
     recently_viewed:

@@ -16,8 +16,7 @@ die alten (`sylius-shop`, `sulu-bundles`) bleiben unberührt als Rückfallebene:
   walkerOS (Einwilligung, `walker.js`, `page view`/`product view`/`product add` im Collector) und die Übergabe mit gemeinsamer Kennung
   (`elbDeviceId` auf Sulu und Sylius gleich). Rechte und Admin-Tabs für Consent und walkerOS stehen, sechs Cookies sind dem Webspace zugeordnet.
 - **Demo-Stand (2026-12-22, Einzelheiten `docs/demo.md`):** Startseite, Shop-Seiten mit Menü (zwei Ebenen) und Footer-Seiten angelegt, Sofortsuche im Chrome geprüft,
-  Kauf bis Dankesseite geprüft (Bestellung 000000035, Nachnahme), Admin-Formular geprüft. **Offen aus dem Test: Issue #15** (`order complete` fehlt bei unbezahlter Bestellung
-  mit Rückleitung nach Sulu). Nicht geprüft: schmale Breite, Redakteursrolle, Kategorie `dresses` (404 unter `/k/…`).
+  Kauf bis Dankesseite geprüft (Bestellung 000000035, Nachnahme), Admin-Formular geprüft. **#15 behoben auf Branch `fix/order-complete-tracking`** (`order complete` von der Sulu-Dankesseite, im Chrome mit und ohne Einwilligung geprüft). Nicht geprüft: schmale Breite, Redakteursrolle, Kategorie `dresses` (404 unter `/k/…`).
   Anpassungen am Demo-Projekt (Seitenvorlage, `main_class`) und Footer-Fix im Theme-Repo (Branch `fix/footer-link-color`, nicht committet) stehen in `docs/demo.md`.
 - **Neue Issues (2026-12-20):** Sylius-Bundle `wsc_syliusbundle_suluintegration` #13 (Token auf `~` → 403) und Sulu-Bundle #9 (403 wie verlorenen
   Warenkorb behandeln).

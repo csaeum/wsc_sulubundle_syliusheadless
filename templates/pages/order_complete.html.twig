@@ -5,11 +5,14 @@
     templates/bundles/WSCSuluSyliusHeadlessBundle/pages/order_complete.html.twig.
 
     Die Bestellung wird einmal geliefert (danach ist der Warenkorb leer); ein Neuladen zeigt deshalb
-    den Hinweis ohne Bestellung. Der JSON-Block unten ist reine Information ohne Skriptwirkung —
-    er sendet nichts. Ob daraus ein `purchase`-Ereignis wird, entscheidet das Tracking nach der
-    Einwilligung.
+    den Hinweis ohne Bestellung. Das Ereignis `order complete` steht als verstecktes Element in der
+    Seite (nur mit dem walkeros-Bundle); ob und wann es gesendet wird, entscheidet das Tracking nach
+    der Einwilligung. Der JSON-Block unten ist reine Information ohne Skriptwirkung.
 #}
 {% extends '@WSCSuluSyliusHeadless/layout.html.twig' %}
+
+{# Für den <body> des Layouts (walkerOS `pagetype`, #68). #}
+{% set wsc_pagetype = 'thankyou' %}
 
 {% block title %}Vielen Dank für Ihre Bestellung{% endblock %}
 
@@ -48,6 +51,9 @@
         {# Bestelldaten für das Tracking (#31): ohne Namen, Adressen und Mailadressen. Sendet nichts. #}
         {# nosemgrep: generic.html-templates.security.var-in-script-tag.var-in-script-tag — JSON-Daten, kodiert mit JSON_HEX_TAG/AMP/APOS/QUOT: der Block kann nicht verlassen werden #}
         <script type="application/json" data-wsc-sylius-purchase>{{ purchaseJson|raw }}</script>
+
+        {# Ereignis `order complete` (#15): leer ohne walkeros-Bundle, bei abgeschaltetem Event oder bei Fehlern. #}
+        {{ wsc_sylius_elb_order_complete(order) }}
     {% else %}
         <h1 class="text-3xl font-semibold">Bestellung</h1>
         <p class="mt-8" data-wsc-sylius-no-order>

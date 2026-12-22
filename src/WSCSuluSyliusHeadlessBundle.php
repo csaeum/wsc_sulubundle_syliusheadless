@@ -135,6 +135,24 @@ class WSCSuluSyliusHeadlessBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('tracking')
+                    ->addDefaultsIfNotSet()
+                    ->info('walkerOS-Ereignisse der Shop-Seiten (nur mit wsc_sulubundle_walkeros)')
+                    ->children()
+                        ->scalarNode('order_id_prefix')
+                            ->defaultValue('SO-')
+                            ->info(
+                                'Vorsatz der Bestellnummer im Ereignis `order complete`. Muss mit dem Wert im Sylius-Bundle '
+                                . '`wsc_syliusbundle_walkeros` übereinstimmen, sonst zählt der Stack eine Bestellung doppelt. '
+                                . 'Ohne Nicht-Ziffer macht walker.js aus 000000035 die Zahl 35.',
+                            )
+                            ->validate()
+                                ->ifTrue(static fn (mixed $v): bool => !\is_string($v) || 1 !== \preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,15}$/', $v))
+                                ->thenInvalid('order_id_prefix muss mit einem Buchstaben beginnen und darf Buchstaben, Ziffern, _ und - enthalten (höchstens 16 Zeichen).')
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('recently_viewed')
                     ->addDefaultsIfNotSet()
                     ->info('Zuletzt angesehene Produkte: im Browser des Besuchers gemerkt, nie auf dem Server')
@@ -657,6 +675,7 @@ class WSCSuluSyliusHeadlessBundle extends AbstractBundle
         $builder->setParameter('wsc_sulu_sylius_headless.handover.path', $config['handover']['path']);
         $builder->setParameter('wsc_sulu_sylius_headless.handover.timeout', $config['handover']['timeout']);
         $builder->setParameter('wsc_sulu_sylius_headless.catalog.items_per_page', $config['catalog']['items_per_page']);
+        $builder->setParameter('wsc_sulu_sylius_headless.tracking.order_id_prefix', $config['tracking']['order_id_prefix']);
         $builder->setParameter('wsc_sulu_sylius_headless.recently_viewed.enabled', $config['recently_viewed']['enabled']);
         $builder->setParameter('wsc_sulu_sylius_headless.recently_viewed.limit', $config['recently_viewed']['limit']);
         $builder->setParameter('wsc_sulu_sylius_headless.recently_viewed.consent_category', $config['recently_viewed']['consent_category']);

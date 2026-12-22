@@ -691,6 +691,7 @@ Unter `/k/<slug>` entsteht ein Listing aus den Daten des Shops:
 
 - **Unterkategorien** als Umschalter, sofern die Kategorie welche hat
 - **Sortierung** nach Name, Preis und Neuheit; „Empfohlen" behält die Reihenfolge des Shops
+- **Preisbereich** „Preis von … bis …" (#3), siehe unten
 - **Blättern** mit echten Verweisen, inklusive `rel=prev`/`rel=next`
 - **Trefferzahl**, und bei leerer Kategorie ein Hinweis statt eines leeren Rasters
 
@@ -700,6 +701,20 @@ Zurück-Knopf erreichbar:
 ```
 /k/t-shirts?taxon[]=mens_t_shirts&sort=price&page=2
 ```
+
+### Preisbereich (#3)
+
+Zwei Felder „Preis von" und „bis" im Sortierformular, in ganzen Währungseinheiten oder mit Cent (`20`, `19,99`); ein leeres
+Feld heisst ohne Grenze. Der Bereich steht in der Adresse (`?price_from=20&price_to=49.90`), gilt einschliesslich der Grenzen,
+setzt das Blättern auf Seite 1 zurück und bleibt bei Sortierung und Unterkategorie erhalten. „Preis zurücksetzen" erscheint
+nur bei gesetztem Bereich. Eine Ansicht mit Preisbereich bekommt wie jede Filteransicht `noindex,follow`.
+
+- **Das Formular erscheint nur, wenn es wirkt.** Das Bundle fragt die Shop-API (`hydra:search` von `/products`, aus dem
+  Katalog-Zwischenspeicher), ob sie `price[gte]` kennt. Das tut sie mit `wsc_syliusbundle_suluintegration` ab dem Preisfilter
+  (dort #12). Sylius übergeht den Parameter sonst stillschweigend und zeigt alle Produkte.
+- **Auf Variantenebene** (#43) gilt der Bereich für den Preis der Variante-Kachel und wird im Bundle angewendet; dort ist
+  das Formular immer da.
+- Falsche Eingaben (Text, negativ, Liste) entfallen, eine vertauschte Reihenfolge („50 bis 20") wird getauscht.
 
 | Zusatz | Werte |
 |---|---|

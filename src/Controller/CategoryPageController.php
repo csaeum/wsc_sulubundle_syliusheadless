@@ -93,15 +93,21 @@ final readonly class CategoryPageController extends ShopPageController
     ): array {
         $listing = $this->listingQueries->fromRequest($request, $subject);
 
+        // Auf Variantenebene gilt der Preisbereich für die Varianten (er geht nicht an die API),
+        // sonst nur, wenn die Shop-API den Filter kennt (#12) — sie würde ihn sonst still übergehen.
         $variantPage = $subject->variantListing
             ? $this->variantListings->build(
                 $context,
-                $listing->apiParameters($subject->code),
+                $listing->apiParameters($subject->code, false),
                 $listing->sort,
                 $listing->page,
                 $this->itemsPerPage,
+                $listing->priceFrom,
+                $listing->priceTo,
             )
             : null;
+
+        $apiPrice = null === $variantPage && $this->products->supportsPriceFilter($context);
 
         // Ohne Variantenebene (Kennzeichen aus oder Kategorie zu gross) die Hauptartikel wie bisher.
         $page = null === $variantPage
@@ -109,7 +115,7 @@ final readonly class CategoryPageController extends ShopPageController
                 $context,
                 $listing->page,
                 $this->itemsPerPage,
-                $listing->apiParameters($subject->code),
+                $listing->apiParameters($subject->code, $apiPrice),
             )
             : new ProductPage([], $variantPage->totalItems);
 
@@ -140,6 +146,11 @@ final readonly class CategoryPageController extends ShopPageController
             'sorts' => ListingSort::all(),
             'subcategories' => $this->taxons->findChildren($subject, $context),
             'sortParameter' => ListingQuery::SORT_PARAMETER,
+            // Das Preisformular nur, wenn es wirkt: auf Variantenebene immer, sonst mit dem Filter der Shop-API.
+            'priceFilter' => null !== $variantPage || $apiPrice,
+            'priceFromParameter' => ListingQuery::PRICE_FROM_PARAMETER,
+            'priceToParameter' => ListingQuery::PRICE_TO_PARAMETER,
+            'currencyCode' => $context->currencyCode,
             // Das Robots-Meta-Tag (#22), immer ausgeschrieben: "noindex,follow"
             // für eine abweichende Ansicht (Filter, Sortierung), sonst die
             // globale Voreinstellung — siehe RobotsResolver::forListing().

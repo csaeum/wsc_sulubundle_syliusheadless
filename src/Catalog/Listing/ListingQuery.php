@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace WSC\SuluSyliusHeadlessBundle\Catalog\Listing;
 
 /**
- * Der Zustand einer Produktliste: Seite, Sortierung, gewählte Unterkategorien.
+ * Der Zustand einer Produktliste: Seite, Sortierung, gewählte Unterkategorien, Preisbereich (#3).
  *
  * Dieser Zustand steht vollständig in der Adresse und nirgendwo sonst — nicht
  * in der Sitzung, nicht in einem Cookie. Nur so ist eine Ansicht teilbar, über
@@ -33,20 +33,26 @@ final readonly class ListingQuery
     public const string PAGE_PARAMETER = 'page';
     public const string SORT_PARAMETER = 'sort';
     public const string TAXON_PARAMETER = 'taxon';
+    public const string PRICE_FROM_PARAMETER = 'price_from';
+    public const string PRICE_TO_PARAMETER = 'price_to';
 
     /**
      * @param list<string> $taxonCodes gewählte Unterkategorien, leer heisst „alle"
+     * @param int|null     $priceFrom  Untergrenze des Preises in Cent (einschliesslich), `null` heisst ohne
+     * @param int|null     $priceTo    Obergrenze des Preises in Cent (einschliesslich), `null` heisst ohne
      */
     public function __construct(
         public int $page = 1,
         public ListingSort $sort = ListingSort::Recommended,
         public array $taxonCodes = [],
+        public ?int $priceFrom = null,
+        public ?int $priceTo = null,
     ) {
     }
 
     public function withPage(int $page): self
     {
-        return new self(\max(1, $page), $this->sort, $this->taxonCodes);
+        return new self(\max(1, $page), $this->sort, $this->taxonCodes, $this->priceFrom, $this->priceTo);
     }
 
     /**
@@ -57,7 +63,7 @@ final readonly class ListingQuery
      */
     public function withSort(ListingSort $sort): self
     {
-        return new self(1, $sort, $this->taxonCodes);
+        return new self(1, $sort, $this->taxonCodes, $this->priceFrom, $this->priceTo);
     }
 
     /**
@@ -69,7 +75,7 @@ final readonly class ListingQuery
             ? \array_values(\array_filter($this->taxonCodes, static fn (string $c): bool => $c !== $code))
             : [...$this->taxonCodes, $code];
 
-        return new self(1, $this->sort, $codes);
+        return new self(1, $this->sort, $codes, $this->priceFrom, $this->priceTo);
     }
 
     /**
@@ -77,7 +83,41 @@ final readonly class ListingQuery
      */
     public function withoutTaxons(): self
     {
-        return new self(1, $this->sort, []);
+        return new self(1, $this->sort, [], $this->priceFrom, $this->priceTo);
+    }
+
+    /**
+     * Ein neuer Preisbereich beginnt wieder auf Seite 1 — wie jede andere Einengung.
+     */
+    public function withPriceRange(?int $from, ?int $to): self
+    {
+        return new self(1, $this->sort, $this->taxonCodes, $from, $to);
+    }
+
+    /**
+     * Ohne Preisbereich — der Knopf „Zurücksetzen".
+     */
+    public function withoutPriceRange(): self
+    {
+        return $this->withPriceRange(null, null);
+    }
+
+    public function hasPriceRange(): bool
+    {
+        return null !== $this->priceFrom || null !== $this->priceTo;
+    }
+
+    /**
+     * Die Untergrenze, wie sie ins Eingabefeld gehört (ganze Währungseinheiten, Cent nur wenn nötig).
+     */
+    public function priceFromInput(): string
+    {
+        return null === $this->priceFrom ? '' : PriceInput::format($this->priceFrom);
+    }
+
+    public function priceToInput(): string
+    {
+        return null === $this->priceTo ? '' : PriceInput::format($this->priceTo);
     }
 
     public function hasTaxon(string $code): bool
@@ -100,7 +140,7 @@ final readonly class ListingQuery
      */
     public function isNarrowed(): bool
     {
-        return !$this->sort->isDefault() || $this->hasTaxons();
+        return !$this->sort->isDefault() || $this->hasTaxons() || $this->hasPriceRange();
     }
 
     /**
@@ -125,6 +165,14 @@ final readonly class ListingQuery
             $parameters[self::TAXON_PARAMETER] = $this->taxonCodes;
         }
 
+        if (null !== $this->priceFrom) {
+            $parameters[self::PRICE_FROM_PARAMETER] = PriceInput::format($this->priceFrom);
+        }
+
+        if (null !== $this->priceTo) {
+            $parameters[self::PRICE_TO_PARAMETER] = PriceInput::format($this->priceTo);
+        }
+
         if ($this->page > 1) {
             $parameters[self::PAGE_PARAMETER] = $this->page;
         }
@@ -139,17 +187,31 @@ final readonly class ListingQuery
      * Unterkategorie ist sie der Filter — und weil der Filter der Shop-API den
      * Unterbaum einschliesst, sind damit auch die Produkte der Kinder dabei.
      *
+     * Der Preisbereich geht nur mit, wenn `$withPrice` gesetzt ist: Das Sylius-Bundle muss den Filter
+     * kennen (#12), und auf Variantenebene (#43) wird der Bereich auf die Varianten angewendet,
+     * nicht auf die Hauptartikel.
+     *
      * @return array<string, scalar|array<int|string, scalar>>
      */
-    public function apiParameters(string $fallbackTaxonCode): array
+    public function apiParameters(string $fallbackTaxonCode, bool $withPrice = true): array
     {
         $codes = $this->hasTaxons() ? $this->taxonCodes : [$fallbackTaxonCode];
 
-        return [
+        $parameters = [
             // Mehrfach angegeben ist der Filter ODER-verknüpft; am laufenden
             // Shop gemessen (11 + 12 = 23).
             'productTaxons.taxon.code' => $codes,
             ...$this->sort->apiOrder(),
         ];
+
+        if ($withPrice && null !== $this->priceFrom) {
+            $parameters['price[gte]'] = $this->priceFrom;
+        }
+
+        if ($withPrice && null !== $this->priceTo) {
+            $parameters['price[lte]'] = $this->priceTo;
+        }
+
+        return $parameters;
     }
 }

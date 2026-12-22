@@ -102,8 +102,29 @@
                 {% endfor %}
             </select>
 
+            {% if priceFilter %}
+                {# Preisbereich (#3): ganze Währungseinheiten oder mit Cent (20 oder 19,99); leer heisst ohne Grenze.
+                   Text statt Zahlenfeld, weil das Zahlenfeld je nach Browsersprache Komma oder Punkt verlangt. #}
+                <label for="wsc-sylius-price-from" class="text-sm">Preis von</label>
+                <input type="text" inputmode="decimal" autocomplete="off" data-wsc-sylius-price
+                       name="{{ priceFromParameter }}" id="wsc-sylius-price-from"
+                       value="{{ listing.priceFromInput }}"
+                       pattern="[0-9]{1,9}([.,][0-9]{1,2})?" size="6" class="rounded border px-2 py-1 text-sm">
+                <label for="wsc-sylius-price-to" class="text-sm">bis</label>
+                <input type="text" inputmode="decimal" autocomplete="off" data-wsc-sylius-price
+                       name="{{ priceToParameter }}" id="wsc-sylius-price-to"
+                       value="{{ listing.priceToInput }}"
+                       pattern="[0-9]{1,9}([.,][0-9]{1,2})?" size="6" class="rounded border px-2 py-1 text-sm">
+                <span class="text-sm">{{ currencyCode }}</span>
+            {% endif %}
+
             <button type="submit" data-wsc-sylius-submit
                     class="rounded border px-3 py-1 text-sm">Anwenden</button>
+
+            {% if priceFilter and listing.hasPriceRange %}
+                {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href — Verweis wird vom Bundle aus internen Pfaden oder Konfiguration gebaut, das Schema ist fest; Twig maskiert die Ausgabe #}
+                <a href="{{ wsc_sylius_listing_url(pageUrl, listing.withoutPriceRange) }}" class="text-sm underline">Preis zurücksetzen</a>
+            {% endif %}
         </form>
     </div>
 
@@ -132,7 +153,11 @@
             {% endfor %}
         </ul>
     {% elseif products is empty %}
-        <p class="mt-8">In dieser Kategorie gibt es zurzeit nichts zu sehen.</p>
+        {% if priceFilter and listing.hasPriceRange %}
+            <p class="mt-8">Im gewählten Preisbereich gibt es nichts zu sehen.</p>
+        {% else %}
+            <p class="mt-8">In dieser Kategorie gibt es zurzeit nichts zu sehen.</p>
+        {% endif %}
     {% else %}
         <ul class="mt-8 grid grid-cols-2 gap-6 md:grid-cols-4">
             {% for product in products %}
@@ -205,7 +230,8 @@
 
             // Der Knopf bleibt im Markup, damit die Seite ohne Skript
             // vollständig bedienbar ist; hier wird er entbehrlich.
-            if (submit) submit.hidden = true;
+            // Mit Preisfeldern bleibt er: Die Felder werden nicht beim Verlassen abgeschickt.
+            if (submit && !form.querySelector('[data-wsc-sylius-price]')) submit.hidden = true;
 
             if (select) {
                 select.addEventListener('change', function () {

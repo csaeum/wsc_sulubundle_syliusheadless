@@ -262,6 +262,37 @@ final class ProductRepositoryTest extends TestCase
         self::assertStringContainsString('caps', $this->requestedUrls[0]);
     }
 
+    public function testThePriceFilterIsRecognisedFromTheSearchDescription(): void
+    {
+        $repository = $this->createRepository([$this->response(['hydra:search' => ['hydra:mapping' => [
+            ['variable' => 'order[price]'],
+            ['variable' => 'price[gte]'],
+            ['variable' => 'price[lte]'],
+        ]]])]);
+
+        self::assertTrue($repository->supportsPriceFilter($this->context()));
+        self::assertStringContainsString('itemsPerPage=1', $this->requestedUrls[0]);
+    }
+
+    public function testWithoutThePriceFilterTheFormIsNotOffered(): void
+    {
+        // Ein Shop ohne das Sylius-Bundle kennt nur `order[price]`, nicht den Bereich.
+        $without = $this->createRepository([$this->response(['hydra:search' => ['hydra:mapping' => [['variable' => 'order[price]']]]])]);
+        $missing = $this->createRepository([$this->response(['hydra:member' => []])]);
+        $broken = $this->createRepository([$this->response(['hydra:search' => ['hydra:mapping' => 'kaputt']])]);
+
+        self::assertFalse($without->supportsPriceFilter($this->context()));
+        self::assertFalse($missing->supportsPriceFilter($this->context()));
+        self::assertFalse($broken->supportsPriceFilter($this->context()));
+    }
+
+    public function testAnUnreachableShopCountsAsNotSupportedInsteadOfFailingThePage(): void
+    {
+        $repository = $this->createRepository([new MockResponse('{}', ['http_code' => 503])]);
+
+        self::assertFalse($repository->supportsPriceFilter($this->context()));
+    }
+
     /**
      * @param list<MockResponse> $responses
      */

@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Listing\ListingQuery;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Listing\ListingQueryFactory;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Listing\ListingSort;
+use WSC\SuluSyliusHeadlessBundle\Catalog\Listing\PriceInput;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Model\Taxon;
 
 /**
@@ -31,6 +32,7 @@ use WSC\SuluSyliusHeadlessBundle\Catalog\Model\Taxon;
 #[CoversClass(ListingQuery::class)]
 #[CoversClass(ListingQueryFactory::class)]
 #[CoversClass(ListingSort::class)]
+#[CoversClass(PriceInput::class)]
 final class ListingQueryTest extends TestCase
 {
     public function testAnEmptyAddressYieldsTheDefaultView(): void
@@ -144,6 +146,83 @@ final class ListingQueryTest extends TestCase
     public function testTheRecommendedOrderSendsNoSorting(): void
     {
         self::assertSame([], ListingSort::Recommended->apiOrder());
+    }
+
+    public function testThePriceRangeIsReadInCurrencyUnitsAndKeptInCents(): void
+    {
+        $query = $this->read(['price_from' => '20', 'price_to' => '49,90']);
+
+        self::assertSame(2000, $query->priceFrom);
+        self::assertSame(4990, $query->priceTo);
+        self::assertTrue($query->hasPriceRange());
+        self::assertSame('20', $query->priceFromInput());
+        self::assertSame('49.90', $query->priceToInput());
+    }
+
+    public function testASingleLimitLeavesTheOtherOpen(): void
+    {
+        $from = $this->read(['price_from' => '20']);
+        $to = $this->read(['price_to' => '50']);
+
+        self::assertSame([2000, null], [$from->priceFrom, $from->priceTo]);
+        self::assertSame([null, 5000], [$to->priceFrom, $to->priceTo]);
+        self::assertSame('', $from->priceToInput());
+    }
+
+    public function testGarbageInThePriceDropsOnlyThatLimit(): void
+    {
+        $query = $this->read(['price_from' => 'abc', 'price_to' => '50']);
+
+        self::assertNull($query->priceFrom);
+        self::assertSame(5000, $query->priceTo);
+        // InputBag::get() würde bei einer Liste mit einer BadRequestException abbrechen.
+        self::assertFalse($this->read(['price_from' => ['5'], 'price_to' => ['9']])->hasPriceRange());
+        self::assertFalse($this->read(['price_from' => '', 'price_to' => ''])->hasPriceRange());
+        self::assertFalse($this->read(['price_from' => '-5'])->hasPriceRange());
+    }
+
+    public function testAReversedRangeIsSwappedInsteadOfBeingRefusedByTheShop(): void
+    {
+        $query = $this->read(['price_from' => '50', 'price_to' => '20']);
+
+        self::assertSame([2000, 5000], [$query->priceFrom, $query->priceTo]);
+    }
+
+    public function testThePriceRangeNarrowsTheViewAndShowsInTheAddress(): void
+    {
+        $query = $this->read(['price_from' => '20', 'price_to' => '49.90', 'page' => '3']);
+
+        self::assertTrue($query->isNarrowed());
+        self::assertSame(['price_from' => '20', 'price_to' => '49.90', 'page' => 3], $query->toParameters());
+        self::assertSame([], $query->withoutPriceRange()->withPage(1)->toParameters());
+    }
+
+    public function testANewPriceRangeStartsAtThePageOneAndOtherChangesKeepIt(): void
+    {
+        $query = $this->read(['page' => '4', 'price_from' => '10']);
+
+        self::assertSame(1, $query->withPriceRange(2000, null)->page);
+        self::assertSame(2000, $query->withPriceRange(2000, null)->priceFrom);
+        self::assertSame(1000, $query->withPage(2)->priceFrom);
+        self::assertSame(1000, $query->withSort(ListingSort::PriceAsc)->priceFrom);
+        self::assertSame(1000, $query->withTaxonToggled('mens_t_shirts')->priceFrom);
+        self::assertSame(1000, $query->withoutTaxons()->priceFrom);
+    }
+
+    public function testThePriceRangeGoesToTheShopInCentsOnlyWhenAsked(): void
+    {
+        $query = $this->read(['price_from' => '20', 'price_to' => '50']);
+
+        $with = $query->apiParameters('t_shirts');
+
+        self::assertSame(2000, $with['price[gte]']);
+        self::assertSame(5000, $with['price[lte]']);
+
+        $without = $query->apiParameters('t_shirts', false);
+
+        self::assertArrayNotHasKey('price[gte]', $without);
+        self::assertArrayNotHasKey('price[lte]', $without);
+        self::assertArrayNotHasKey('price[gte]', $this->read([])->apiParameters('t_shirts'));
     }
 
     /**

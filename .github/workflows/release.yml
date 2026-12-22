@@ -40,6 +40,8 @@ jobs:
       - name: Quellcode auschecken (ohne externe Action)
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
+          # GitHub does not export the token as an env var by itself (Forgejo does)
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           git config --global --add safe.directory "$(pwd)"
           git init -q .

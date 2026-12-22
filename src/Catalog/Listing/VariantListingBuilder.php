@@ -52,6 +52,8 @@ final readonly class VariantListingBuilder
         ListingSort $sort,
         int $page,
         int $itemsPerPage,
+        ?int $priceFrom = null,
+        ?int $priceTo = null,
     ): ?VariantListingPage {
         $products = $this->allProducts($context, $filters);
 
@@ -67,7 +69,7 @@ final readonly class VariantListingBuilder
             }
         }
 
-        $items = $this->sorted($items, $sort);
+        $items = $this->sorted($this->withinPriceRange($items, $priceFrom, $priceTo), $sort);
 
         return new VariantListingPage(
             \array_slice($items, \max(0, $page - 1) * $itemsPerPage, $itemsPerPage),
@@ -102,6 +104,29 @@ final readonly class VariantListingBuilder
                 return $products;
             }
         }
+    }
+
+    /**
+     * Behält die Varianten, deren eigener Preis im Bereich liegt (Grenzen eingeschlossen).
+     *
+     * Auf Variantenebene gilt der Bereich für den Preis **der Kachel**, also den der Variante —
+     * nicht für den Hauptartikel. Eine Variante ohne Preis fällt aus jedem Bereich.
+     *
+     * @param list<VariantListingItem> $items
+     *
+     * @return list<VariantListingItem>
+     */
+    private function withinPriceRange(array $items, ?int $from, ?int $to): array
+    {
+        if (null === $from && null === $to) {
+            return $items;
+        }
+
+        return \array_values(\array_filter($items, static function (VariantListingItem $item) use ($from, $to): bool {
+            $amount = $item->price()?->amount;
+
+            return null !== $amount && (null === $from || $amount >= $from) && (null === $to || $amount <= $to);
+        }));
     }
 
     /**

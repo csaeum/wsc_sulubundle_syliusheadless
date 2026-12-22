@@ -26,7 +26,8 @@ vergeben: offen sind #1 (mehrere Channels, alt #48), #2 (Omnibus-Preis, alt #51)
 Produktlisten-Block, alt #54) und #5 (Bildschirmleser, `prod`-Kernel/Varnish, alt #85). Die 54 geschlossenen Issues der alten Instanz
 stehen in `docs/changelog.md`. **Nummern ohne Vermerk weiter unten in dieser Datei sind alte Nummern.** Alte Issues #56 und #63
 standen in der alten Statusdatei als unberührt, wurden dort aber geschlossen und sind erledigt.
-**Aktives Issue:** keines in Arbeit. Offen außerdem: Preisbasis-Rest (alt #75, hängt am Sylius-Bundle).
+**Aktives Issue:** #3 Preisfilter, Branch `feature/price-filter` (Sylius-Teil #12 ist gemergt). Code, Tests (726, nur der bekannte `ProductSmartContentSmokeTest` 87/88 rot), PHPStan und CS grün, im Chrome geprüft; fehlt: Commit, PR, CI, Merge.
+Offen außerdem: Preisbasis-Rest (alt #75, hängt am Sylius-Bundle).
 **Stand des Codes:** walkerOS-Abnahme (alt #68) abgeschlossen und auf `main`: Übergang Sulu → Shop mit derselben Kennung, Kauf-Pfad
 und `order complete`, Verlauf mit Einwilligung, Widget `persistent`, Mini-Warenkorb, Kasse über den walkerOS-Übergang (alt #30),
 `product add` folgt Variante und Preis, Warenkorb zeigt „zzgl. MwSt.", Warenkorb übersteht 403 der Shop-API (#9, PR #11). Einzelheiten:

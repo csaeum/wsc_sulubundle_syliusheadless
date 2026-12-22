@@ -46,7 +46,31 @@ final readonly class ListingQueryFactory
             $this->readPage($parameters[ListingQuery::PAGE_PARAMETER] ?? null),
             ListingSort::fromValue($parameters[ListingQuery::SORT_PARAMETER] ?? null),
             $this->readTaxonCodes($parameters[ListingQuery::TAXON_PARAMETER] ?? null, $taxon),
+            ...$this->readPriceRange(
+                $parameters[ListingQuery::PRICE_FROM_PARAMETER] ?? null,
+                $parameters[ListingQuery::PRICE_TO_PARAMETER] ?? null,
+            ),
         );
+    }
+
+    /**
+     * Liest den Preisbereich; alles, was kein Preis ist, entfällt (dann ist die Grenze offen).
+     *
+     * Steht die Untergrenze über der Obergrenze, werden beide getauscht — wer „50 bis 20" tippt,
+     * meint „20 bis 50". Die Shop-API würde einen solchen Bereich mit 400 ablehnen (#12).
+     *
+     * @return array{priceFrom: int|null, priceTo: int|null}
+     */
+    private function readPriceRange(mixed $from, mixed $to): array
+    {
+        $low = PriceInput::parse($from);
+        $high = PriceInput::parse($to);
+
+        if (null !== $low && null !== $high && $low > $high) {
+            [$low, $high] = [$high, $low];
+        }
+
+        return ['priceFrom' => $low, 'priceTo' => $high];
     }
 
     private function readPage(mixed $value): int

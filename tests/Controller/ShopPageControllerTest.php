@@ -180,6 +180,44 @@ final class ShopPageControllerTest extends TestCase
         self::assertStringContainsString('order[price]=desc', $this->productRequestUrl());
     }
 
+    public function testThePriceRangeReachesTheShopInCentsAndTheFormShowsIt(): void
+    {
+        $response = ($this->categoryController(priceFilter: true))(
+            $this->request('/k/category/caps', ['price_from' => '20', 'price_to' => '49,90']),
+            'caps',
+        );
+
+        $url = $this->productRequestUrl();
+        $html = (string) $response->getContent();
+
+        self::assertStringContainsString('price[gte]=2000', $url);
+        self::assertStringContainsString('price[lte]=4990', $url);
+        self::assertStringContainsString('class="price" data-from="20" data-to="49.90"', $html);
+        // „Zurücksetzen" führt auf dieselbe Kategorie ohne Preis.
+        self::assertStringContainsString('<a class="reset">/de/k/category/caps</a>', $html);
+    }
+
+    public function testWithoutThePriceFilterOfTheShopNeitherTheFormNorTheParameterAppears(): void
+    {
+        // Sylius übergeht einen unbekannten Parameter stillschweigend und zeigt alle Produkte:
+        // Eine Bedienung, die nichts tut, wäre schlimmer als keine.
+        $response = ($this->categoryController())(
+            $this->request('/k/category/caps', ['price_from' => '20']),
+            'caps',
+        );
+
+        self::assertStringNotContainsString('price[', $this->productRequestUrl());
+        self::assertStringNotContainsString('class="price"', (string) $response->getContent());
+    }
+
+    public function testThePriceFormIsOfferedWithoutAnyRangeToo(): void
+    {
+        $html = (string) ($this->categoryController(priceFilter: true))($this->request('/k/category/caps'), 'caps')->getContent();
+
+        self::assertStringContainsString('class="price" data-from="" data-to=""', $html);
+        self::assertStringNotContainsString('class="reset"', $html);
+    }
+
     public function testAnUnknownSortingFallsBackToTheShopsOwnOrder(): void
     {
         ($this->categoryController())($this->request('/k/category/caps', ['sort' => 'zufall']), 'caps');
@@ -307,7 +345,7 @@ final class ShopPageControllerTest extends TestCase
         );
     }
 
-    private function categoryController(int $totalItems = 1, int $itemsPerPage = 24): CategoryPageController
+    private function categoryController(int $totalItems = 1, int $itemsPerPage = 24, bool $priceFilter = false): CategoryPageController
     {
         $this->shop->onPath('taxons/caps', fn (): MockResponse => $this->shop->item([
             'code' => 'caps', 'name' => 'Caps', 'slug' => 'category/caps',
@@ -322,10 +360,14 @@ final class ShopPageControllerTest extends TestCase
         $this->shop->onPath('taxons/caps_with_pompons', fn (): MockResponse => $this->shop->item([
             'code' => 'caps_with_pompons', 'name' => 'Mit Bommel', 'slug' => 'category/caps/bommel',
         ]));
-        $this->shop->onPath('products', fn (): MockResponse => $this->shop->collection(
-            [['code' => 'CAP_1', 'name' => 'Wintermütze', 'slug' => 'winter-cap']],
-            $totalItems,
-        ));
+        $this->shop->onPath('products', fn (): MockResponse => $this->shop->item([
+            'hydra:totalItems' => $totalItems,
+            'hydra:member' => [['code' => 'CAP_1', 'name' => 'Wintermütze', 'slug' => 'winter-cap']],
+            // Das Sylius-Bundle meldet den Preisfilter hier an (#12); ohne es fehlen die beiden Einträge.
+            'hydra:search' => ['hydra:mapping' => $priceFilter
+                ? [['variable' => 'order[price]'], ['variable' => 'price[gte]'], ['variable' => 'price[lte]']]
+                : [['variable' => 'order[price]']]],
+        ]));
 
         return new CategoryPageController(
             new ShopRequestContext(),
@@ -371,13 +413,16 @@ final class ShopPageControllerTest extends TestCase
      */
     private function productRequestUrl(): string
     {
+        $found = null;
+
+        // Die letzte: Davor fragt die Seite mit einem Produkt, ob die Shop-API den Preisfilter kennt (#3).
         foreach ($this->shop->requestedUrls() as $url) {
             if (\str_contains($url, '/products?')) {
-                return \urldecode($url);
+                $found = \urldecode($url);
             }
         }
 
-        self::fail('Es wurde keine Produktliste abgefragt.');
+        return $found ?? self::fail('Es wurde keine Produktliste abgefragt.');
     }
 
     public function testADisturbedShopAnswersWithServiceUnavailableAndNotWithNotFound(): void
@@ -474,7 +519,9 @@ final class ShopPageControllerTest extends TestCase
                 . '<p class="pages">{{ pagination.lastPage }}</p>'
                 . '{% for c in subcategories %}<a class="sub">{{ c.name }}</a>{% endfor %}'
                 . '{% for p in products %}<li>{{ p.name }}</li>{% endfor %}'
-                . '<a class="next">{{ wsc_sylius_listing_url(pageUrl, listing.withPage(2)) }}</a>',
+                . '<a class="next">{{ wsc_sylius_listing_url(pageUrl, listing.withPage(2)) }}</a>'
+                . '{% if priceFilter %}<form class="price" data-from="{{ listing.priceFromInput }}" data-to="{{ listing.priceToInput }}" data-currency="{{ currencyCode }}"></form>{% endif %}'
+                . '{% if priceFilter and listing.hasPriceRange %}<a class="reset">{{ wsc_sylius_listing_url(pageUrl, listing.withoutPriceRange) }}</a>{% endif %}',
         ]));
 
         $urls = $this->urls();

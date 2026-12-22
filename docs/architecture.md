@@ -2345,6 +2345,27 @@ Sortierung, Blättern und Trefferzahl auf dieser Liste.
   Hauptartikel die Seite, die zählt.
 - Tracking (`data-elb`) meldet auf den Kacheln den Hauptartikel; eine Variantenebene im Tracking ist nicht Teil dieses Issues.
 
+## Preisfilter der Kategorieseite (#3)
+
+Gegenstück zu `wsc_syliusbundle_suluintegration` #12 (`price[gte]`/`price[lte]` in Cent an `/products`).
+
+**Entscheidungen (warum so):**
+- **Der Filter wirkt in Sylius, nicht in Sulu.** Ein Schnitt in PHP hiesse den Katalog zu laden und stimmte weder bei Trefferzahl
+  noch bei Seitenzahl. Ausnahme ist die Variantenebene: Dort liegt ohnehin die ganze Kategorie im Speicher (#43), und der Bereich
+  muss für den Preis der **Variante** gelten. Ginge er an die API, fielen Produkte weg, deren Standardvariante ausserhalb
+  liegt, andere Varianten aber nicht. Deshalb bekommt die API dort keinen Preis (`apiParameters(…, false)`).
+- **Erkennung statt Annahme:** `ProductRepository::supportsPriceFilter()` liest `hydra:search`. Ein Shop ohne Filter bekäme den
+  Parameter und zeigte still alle Produkte; ein Fehler der API zählt als „nicht unterstützt", die Seite läuft ohne Feld weiter.
+- **Einheit:** Adresse und Formular tragen Währungseinheiten, `ListingQuery` und API Cent. `PriceInput` rechnet mit Zeichenketten,
+  nie mit Kommazahlen (`19.99` ergibt immer `1999`).
+- **Cache:** Der Bereich steht in der Abfrage und damit im Schlüssel des Katalog-Zwischenspeichers; zwei Bereiche teilen keine Antwort.
+- **Robots:** `isNarrowed()` schliesst den Bereich ein, die Ansicht ist `noindex,follow`; Canonical und Hreflang zeigen auf die ungefilterte Kategorie.
+
+**Geprüft (2026-12-22, `sulu-vorlage-shop` gegen `sylius-shop-23`):** `/k/t-shirts` 23 Produkte; 20 bis 40 → 5, 20 bis 50 → 7,
+ab 9999 → 0 mit Hinweis; jeweils gleich der Zahl direkt an der Shop-API. „50 bis 20" wird zu 20 bis 50. Im Chrome: Felder, Wert in
+der Adresse, „Preis zurücksetzen". Nicht live geprüft: Variantenebene (keine Kategorie im Demo hat den Schalter, Tests decken sie ab) und
+ein Shop ohne Filter (Test `testWithoutThePriceFilterOfTheShopNeitherTheFormNorTheParameterAppears`).
+
 ## Zuletzt angesehen (#45, #46)
 
 **Entscheidung: Verlauf nur im Browser; mit Einwilligung (`comfort`) dauerhaft, sonst nur im Tab.**

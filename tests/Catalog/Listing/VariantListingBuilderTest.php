@@ -84,6 +84,40 @@ final class VariantListingBuilderTest extends TestCase
         self::assertSame(['a-2', 'a-3', 'a-1'], $this->codes($page->items));
     }
 
+    public function testThePriceRangeAppliesToTheVariantPriceWithBothLimitsIncluded(): void
+    {
+        $responses = fn (): array => [$this->products(['a', 'b']), $this->variants(['a' => 3, 'b' => 3])];
+
+        // Preise je Produkt: 1000, 2000, 3000.
+        $both = $this->builder($responses())->build($this->context(), [], ListingSort::Recommended, 1, 24, 2000, 3000);
+        $from = $this->builder($responses())->build($this->context(), [], ListingSort::Recommended, 1, 24, 3000);
+        $to = $this->builder($responses())->build($this->context(), [], ListingSort::Recommended, 1, 24, null, 1000);
+        $none = $this->builder($responses())->build($this->context(), [], ListingSort::Recommended, 1, 24, 5000, 6000);
+
+        self::assertNotNull($both);
+        self::assertNotNull($from);
+        self::assertNotNull($to);
+        self::assertNotNull($none);
+        self::assertSame(['a-2', 'a-3', 'b-2', 'b-3'], $this->codes($both->items));
+        self::assertSame(4, $both->totalItems);
+        self::assertSame(['a-3', 'b-3'], $this->codes($from->items));
+        self::assertSame(['a-1', 'b-1'], $this->codes($to->items));
+        self::assertSame([], $none->items);
+        self::assertSame(0, $none->totalItems);
+    }
+
+    public function testThePriceRangeIsAppliedBeforePagingAndSorting(): void
+    {
+        $responses = [$this->products(['a', 'b']), $this->variants(['a' => 3, 'b' => 3])];
+
+        $page = $this->builder($responses)->build($this->context(), [], ListingSort::PriceDesc, 2, 2, 2000, 3000);
+
+        self::assertNotNull($page);
+        // Treffer absteigend: a-3, b-3, a-2, b-2 — Seite 2 mit zwei je Seite.
+        self::assertSame(['a-2', 'b-2'], $this->codes($page->items));
+        self::assertSame(4, $page->totalItems);
+    }
+
     public function testACategoryAboveTheLimitFallsBackInsteadOfShowingAHalfAnswer(): void
     {
         $tooMany = $this->response(['hydra:totalItems' => VariantListingBuilder::MAX_PRODUCTS + 1, 'hydra:member' => [['code' => 'a']]]);

@@ -5,6 +5,7 @@ im Issue-Tracker ordnen die Inhalte; welcher Tag welchen Meilenstein trägt, ste
 
 ## Unveröffentlicht
 
+- Kategorieseite: Preisbereich „Preis von … bis …" (`price_from`, `price_to`), serverseitig über den Preisfilter des Sylius-Bundles (dessen #12). Das Formular erscheint nur, wenn die Shop-API den Filter meldet; auf Variantenebene gilt der Bereich für den Preis der Variante (#3)
 - Tracking: Die Sulu-Dankesseite sendet jetzt `order complete` (verstecktes Element mit Positionen, Vorsatz `SO-` einstellbar über `tracking.order_id_prefix`). Bisher fehlten Käufe ohne Sofortzahlung (Nachnahme, Überweisung) im Tracking, weil der Rücksprung nach Sulu die Sylius-Dankesseite überspringt (Sulu #15)
 - Dankesseite setzt `pagetype` `thankyou`
 

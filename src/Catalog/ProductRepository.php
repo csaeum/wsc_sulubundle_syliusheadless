@@ -18,6 +18,7 @@ use WSC\SuluSyliusHeadlessBundle\Cache\CatalogCacheContext;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Model\Product;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Model\ProductAttribute;
 use WSC\SuluSyliusHeadlessBundle\Catalog\Model\ProductVariant;
+use WSC\SuluSyliusHeadlessBundle\Exception\SyliusApiException;
 
 /**
  * Liest Produkte aus dem Shop und liefert sie als Objekte.
@@ -117,6 +118,39 @@ final readonly class ProductRepository
         }
 
         return $product->withVariants($this->loadVariants($product->code, $context));
+    }
+
+    /**
+     * Kennt die Shop-API den Preisfilter der Produktliste (#12)?
+     *
+     * Die Antwort steht in `hydra:search`: Nur wenn dort `price[gte]` genannt wird, wirkt der Filter.
+     * Ohne ihn übergeht Sylius den Parameter stillschweigend — die Seite würde eine Bedienung anbieten,
+     * die nichts tut, und eine falsche Trefferzahl zeigen. Deshalb wird gefragt statt angenommen.
+     *
+     * Die Abfrage ist ein Zwerg (ein Produkt) und kommt aus dem Katalog-Zwischenspeicher; ein Fehler
+     * der Shop-API zählt als „nicht unterstützt", damit die Kategorieseite ohne Preisfeld weiterläuft.
+     */
+    public function supportsPriceFilter(CatalogCacheContext $context): bool
+    {
+        try {
+            $response = $this->catalog->get(self::PRODUCTS_PATH, $context, ['itemsPerPage' => 1]);
+        } catch (SyliusApiException) {
+            return false;
+        }
+
+        $mapping = \is_array($response['hydra:search'] ?? null) ? ($response['hydra:search']['hydra:mapping'] ?? null) : null;
+
+        if (!\is_array($mapping)) {
+            return false;
+        }
+
+        foreach ($mapping as $entry) {
+            if (\is_array($entry) && 'price[gte]' === ($entry['variable'] ?? null)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -953,9 +953,10 @@ Der Endpunkt lässt sich ohne den Shop prüfen — die Signatur ist eine Zeile P
 $sig = hash_hmac('sha256', time() . '.' . $payload, $secret);
 ```
 
-**Der Sender fehlt noch:** Das Sylius-Bundle meldet Änderungen bisher nicht
-(`Sylius-Bundles/wsc_syliusbundle_suluintegration`). Bis dahin halten ein geplanter
-Neuaufbau und `--only=products` die Produkte aktuell.
+**Der Sender:** Das Sylius-Bundle (`Sylius-Bundles/wsc_syliusbundle_suluintegration`, Einrichtung in dessen
+`docs/setup.md`, Abschnitt „Meldung an die Sulu-Suche“) meldet Änderungen, sobald dort `search_webhook` gesetzt ist.
+Dasselbe Geheimnis wie hier (`WSC_SEARCH_WEBHOOK_SECRET`), Adresse `https://<sulu-host>/_wsc/search/products`. Ohne
+Einrichtung dort halten ein geplanter Neuaufbau und `--only=products` die Produkte aktuell.
 
 ### Empfohlener Zeitplan als Sicherheitsnetz
 

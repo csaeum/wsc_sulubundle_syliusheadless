@@ -3,7 +3,7 @@
 Die Tags folgen dem Schema `vJJJJ-MM-X` (X zählt im Monat hoch). Die Meilensteine `v0.x`/`v1.x`
 im Issue-Tracker ordnen die Inhalte; welcher Tag welchen Meilenstein trägt, steht hier.
 
-## Unveröffentlicht
+## v2026-12-2 (2026-12-22)
 
 - Kategorieseite: Preisbereich „Preis von … bis …" (`price_from`, `price_to`), serverseitig über den Preisfilter des Sylius-Bundles (dessen #12). Das Formular erscheint nur, wenn die Shop-API den Filter meldet; auf Variantenebene gilt der Bereich für den Preis der Variante (#3)
 - Tracking: Die Sulu-Dankesseite sendet jetzt `order complete` (verstecktes Element mit Positionen, Vorsatz `SO-` einstellbar über `tracking.order_id_prefix`). Bisher fehlten Käufe ohne Sofortzahlung (Nachnahme, Überweisung) im Tracking, weil der Rücksprung nach Sulu die Sylius-Dankesseite überspringt (Sulu #15)

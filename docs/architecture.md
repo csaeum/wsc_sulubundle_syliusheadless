@@ -2366,6 +2366,17 @@ ab 9999 → 0 mit Hinweis; jeweils gleich der Zahl direkt an der Shop-API. „50
 der Adresse, „Preis zurücksetzen". Nicht live geprüft: Variantenebene (keine Kategorie im Demo hat den Schalter, Tests decken sie ab) und
 ein Shop ohne Filter (Test `testWithoutThePriceFilterOfTheShopNeitherTheFormNorTheParameterAppears`).
 
+## Produktlisten-Block: Unterkategorien (#4)
+
+Der Kategoriefilter der Shop-API (`productTaxons.taxon.code`) arbeitet auf dem **Baum**: Wer im Block „T-Shirts“
+wählt, bekommt auch die Produkte aus „Men“ und „Women“. Gemessen am Testshop (2026-09-15): `Stellar_Drift_T_Shirt` hängt
+nur an `mens_t_shirts` und wird von `t_shirts` trotzdem gefunden; die vier Wurzelkategorien ergeben zusammen genau den Katalog.
+
+**Entscheidung:** So lassen und im Admin benennen (Hinweistext am Feld „Kategorie und Umfang“). Ein Schalter „ohne
+Unterkategorien“ wäre nur durch nachträgliches Filtern auf `mainTaxon` möglich; damit passten Trefferzahl und Limit des
+Blocks nicht mehr zusammen. Ein eigener Filter im Sylius-Bundle wäre für den Randfall unverhältnismäßig. `includeSubFolders`
+von Sulus Smart-Content bleibt unbeachtet, weil es nur das Gegenteil versprechen könnte.
+
 ## Zuletzt angesehen (#45, #46)
 
 **Entscheidung: Verlauf nur im Browser; mit Einwilligung (`comfort`) dauerhaft, sonst nur im Tab.**

@@ -58,6 +58,8 @@
             <meta>
                 <title lang="de">Kategorie und Umfang</title>
                 <title lang="en">Category and scope</title>
+                <info_text lang="de">Wählt man eine Hauptkategorie, erscheinen auch die Produkte ihrer Unterkategorien.</info_text>
+                <info_text lang="en">Choosing a main category also includes the products of its subcategories.</info_text>
             </meta>
             <params>
                 <param name="provider" value="wsc_sylius_products"/>

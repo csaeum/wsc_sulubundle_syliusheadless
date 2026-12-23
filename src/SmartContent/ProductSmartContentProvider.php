@@ -170,6 +170,9 @@ final readonly class ProductSmartContentProvider implements SmartContentProvider
      * ergeben zusammen genau den Katalog. Wer eine Hauptkategorie auswählt,
      * bekommt also auch die Produkte ihrer Unterkategorien.
      *
+     * Entscheidung (Issue #4): Das bleibt so und wird im Admin benannt (`info_text` am Feld),
+     * siehe `docs/architecture.md`.
+     *
      * **`includeSubFolders` bleibt trotzdem unbeachtet** — der Schalter könnte
      * nur das Gegenteil versprechen (Unterkategorien *ausschliessen*), und das
      * kann die Shop-API nicht.

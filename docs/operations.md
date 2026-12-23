@@ -118,6 +118,7 @@ noch nicht abgenommen (Issue #85).
 | Tracking-Attribute fehlen | `wsc_sulubundle_walkeros` nicht installiert oder für den Webspace aus | Bundle und Webspace-Einstellung prüfen; ohne das Bundle bleibt die Ausgabe leer, das ist gewollt |
 | Widget „aktuelle Bestellungen" erscheint nie | Route `/_wsc/live-orders` nicht eingehängt, Geheimnis fehlt/zu kurz, `live_orders.enabled: false`, Seite in `exclude_paths`, Shop hat noch keine Bestellungen oder ist gestört (30 s gemerkt), Sylius-Bundle ohne #17 | Protokoll `wsc_sylius` (Fehler „Live orders: …"), `demo: true` zum Prüfen der Strecke ohne Shop |
 | Zuletzt angesehen erscheint nie | Route `/_wsc/recently-viewed` nicht eingehängt (dann ist die Funktion aus, ohne Meldung) oder `recently_viewed.enabled: false` | `config/routes/wsc_recently_viewed.yaml` anlegen, siehe README |
+| Artikel landen im Warenkorb, beim nächsten Abruf fehlt er; die Shop-API antwortet mit einer nginx-Seite `403` | Der Warenkorb-Token endet auf `~`, und der Webserver vor dem Shop verbietet Pfade, die auf `~` enden (Schutz vor Editor-Sicherungsdateien, so im DDEV-nginx) | Ausnahme für `/api/v2/shop/orders/` im Webserver des **Shops** (siehe `docs/setup.md` im Sylius-Bundle); das Bundle ersetzt solche Warenkörbe beim Anlegen und behandelt eine 403 als verlorenen Warenkorb |
 | Warenkorbbeträge weichen von der Bestellung ab | Steuer hängt an der Lieferadresse, im Warenkorb ist sie noch geschätzt (Issue #75) | kein Fehler; Betrag der Bestellung ist maßgeblich |
 
 ## 8. Für das Theme: überschreibbare Vorlagen
